@@ -1,0 +1,70 @@
+// =====================================================================
+// PrintBot · брейкпоинты и медиа-миксины
+// Подход mobile-first: базовые стили — для телефона,
+// всё крупнее добавляется через @include up(...).
+// Подключение: @use "../styles/breakpoints" as *;
+// =====================================================================
+
+@use "sass:map";
+
+// Мини-апп в основном открывают на телефоне.
+// Крупные экраны — это Telegram на планшете и на компьютере.
+$breakpoints: (
+  "xs": 360px,  // маленькие телефоны (iPhone SE, бюджетные Android)
+  "sm": 390px,  // обычный телефон, ширина макета
+  "md": 600px,  // планшет, широкое окно Telegram Desktop
+  "lg": 900px,  // большое окно на компьютере
+);
+
+// Максимальная ширина контента: на широком экране
+// приложение остаётся «телефонной» колонкой по центру.
+$content-max-width: 480px;
+
+@function bp($name) {
+  @if not map.has-key($breakpoints, $name) {
+    @error "Нет брейкпоинта `#{$name}`. Доступны: #{map.keys($breakpoints)}";
+  }
+  @return map.get($breakpoints, $name);
+}
+
+// От указанной ширины и шире: @include up("md") { ... }
+@mixin up($name) {
+  @media (min-width: #{bp($name)}) { @content; }
+}
+
+// Уже указанной ширины: @include down("xs") { ... }
+@mixin down($name) {
+  @media (max-width: #{bp($name) - 0.02px}) { @content; }
+}
+
+// Между двумя брейкпоинтами: @include between("sm", "md") { ... }
+@mixin between($from, $to) {
+  @media (min-width: #{bp($from)}) and (max-width: #{bp($to) - 0.02px}) { @content; }
+}
+
+// Низкий экран (телефон в альбомной ориентации, клавиатура открыта)
+@mixin short-screen($max-height: 640px) {
+  @media (max-height: $max-height) { @content; }
+}
+
+// ---------- Настройки доступности ----------
+
+// Пользователь просит меньше движения
+@mixin reduced-motion {
+  @media (prefers-reduced-motion: reduce) { @content; }
+}
+
+// Пользователь просит меньше прозрачности (стекло → сплошное)
+@mixin reduced-transparency {
+  @media (prefers-reduced-transparency: reduce) { @content; }
+}
+
+// Пользователь просит больше контраста
+@mixin high-contrast {
+  @media (prefers-contrast: more) { @content; }
+}
+
+// Устройство с мышью (Telegram Desktop): можно показывать :hover
+@mixin hover {
+  @media (hover: hover) and (pointer: fine) { &:hover { @content; } }
+}

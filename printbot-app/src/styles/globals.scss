@@ -1,0 +1,164 @@
+// =====================================================================
+// PrintBot · глобальные стили
+// Подключается ОДИН раз в src/app/layout.js:  import "../styles/globals.scss";
+// =====================================================================
+
+@use "variables" as *;
+@use "breakpoints" as *;
+
+// ---------- CSS-переменные (нужны в рантайме и в JS) ----------
+:root {
+  --color-bg: #{$color-bg};
+  --color-label: #{$color-label};
+  --color-label-secondary: #{$color-label-secondary};
+  --color-accent: #{$color-accent};
+  --color-separator: #{$color-separator};
+
+  // Безопасные отступы: Telegram отдаёт свои переменные,
+  // браузер — env(). Берём то, что есть.
+  --safe-top: var(--tg-content-safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --safe-bottom: var(--tg-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+
+  // Высота окна мини-аппа (Telegram выставляет её сам и обновляет при разворачивании)
+  --app-height: var(--tg-viewport-stable-height, 100dvh);
+
+  color-scheme: light;
+}
+
+// Тёмная тема админки: <body data-theme="dark"> или <div data-theme="dark">
+[data-theme="dark"] {
+  --color-bg: #{$dark-bg};
+  --color-label: #{$dark-label};
+  --color-label-secondary: #{$dark-label-secondary};
+  --color-separator: #{$dark-separator};
+  color-scheme: dark;
+}
+
+// ---------- Сброс ----------
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: var(--app-height);
+  background: var(--color-bg);
+  color: var(--color-label);
+  font-family: $font-family;
+  @include text("body");
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+  overscroll-behavior-y: none; // чтобы свайп вниз не закрывал мини-апп случайно
+}
+
+h1, h2, h3, h4, p, ul, ol, figure {
+  margin: 0;
+}
+
+ul, ol {
+  padding: 0;
+  list-style: none;
+}
+
+img, svg, video {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: $color-label-disabled;
+}
+
+// Видимый фокус только при работе с клавиатуры
+:focus-visible {
+  outline: 2px solid $color-accent;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+// ---------- Базовые классы ----------
+
+// Корень экрана: фон с пятнами + контент поверх
+.app-screen {
+  position: relative;
+  min-height: var(--app-height);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+// Слой с размытыми пятнами (кладётся первым ребёнком .app-screen)
+.app-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+// Готовые стеклянные поверхности
+.glass {
+  @include glass;
+}
+
+[data-theme="dark"] .glass {
+  @include glass-dark;
+}
+
+// Только для экранных дикторов
+.visually-hidden {
+  @include visually-hidden;
+}
+
+// ---------- Доступность ----------
+@include reduced-motion {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@include high-contrast {
+  .glass {
+    background: #FFFFFF;
+    border-color: $color-label-secondary;
+  }
+  [data-theme="dark"] .glass {
+    background: #1C1C1E;
+    border-color: $dark-label-secondary;
+  }
+}

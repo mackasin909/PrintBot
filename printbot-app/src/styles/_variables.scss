@@ -1,0 +1,253 @@
+// =====================================================================
+// PrintBot · дизайн-токены и миксины
+// Подключение в любом .module.scss:  @use "../styles/variables" as *;
+// (путь относительный: из app/upload/ будет "../../styles/variables")
+// =====================================================================
+
+@use "sass:map";
+@use "sass:list";
+
+// ---------- Шрифт ----------
+// Inter подключается через next/font с variable: "--font-inter".
+// На iPhone/Mac первым сработает системный SF Pro.
+$font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-inter), "Inter", sans-serif;
+
+// ---------- Цвета: светлая тема (студент) ----------
+$color-bg: #F2F4F8;
+
+$color-label: #1C1C1E;          // основной текст
+$color-label-secondary: #5E5E63; // подписи, мета-информация
+$color-label-tertiary: #3A3A3F;  // неактивные пункты меню, текст на стекле
+$color-chevron: #8E8E93;         // стрелки, иконки-подсказки
+$color-label-disabled: #8E8E93;
+
+$color-accent: #0A66D8;                     // кнопки, ссылки, активное
+$color-accent-soft: rgba(10, 102, 216, 0.12); // фон «мягких» кнопок и активной вкладки
+$color-accent-on: #FFFFFF;                  // текст на акцентной кнопке
+$color-accent-subtle-text: #DCEBFF;         // второстепенный текст на акцентной кнопке
+$color-disabled-fill: #8FA3BF;              // неактивная главная кнопка
+
+$color-success: #1E7F36;        // текст «Готово»
+$color-success-fill: #34C759;   // точки статуса, галочки, переключатель
+$color-success-soft: rgba(52, 199, 89, 0.16);
+$color-warning: #B04A00;        // бонусы, предупреждения
+$color-danger: #C4161C;         // ошибки, «Отменить»
+
+$color-separator: rgba(60, 60, 67, 0.1);   // линии между строками
+$color-track: rgba(60, 60, 67, 0.12);      // фон полос прогресса
+$color-fill-segmented: rgba(118, 118, 128, 0.14); // фон сегментов и степпера
+$color-switch-off: rgba(120, 120, 128, 0.32);
+
+// Значки типов файлов
+$file-pdf-bg: #FFE4E1;
+$file-pdf-fg: #C4161C;
+$file-doc-bg: #DCEBFF;
+$file-doc-fg: #0A66D8;
+
+// ---------- Цвета: тёмная тема (админка) ----------
+$dark-bg: #0B0D12;
+$dark-label: #F5F5F7;
+$dark-label-secondary: #A1A1A6;
+$dark-label-tertiary: #D1D1D6;
+$dark-separator: rgba(255, 255, 255, 0.08);
+$dark-track: rgba(255, 255, 255, 0.12);
+$dark-success: #30D158;
+$dark-warning: #FFD60A;
+$dark-danger: #FF6961;
+$dark-info: #64D2FF;
+
+// ---------- Пятна фона под стеклом ----------
+$blob-blue: #7CB7FF;
+$blob-peach: #FFC48A;
+$blob-mint: #9EE6C1;
+$blob-lilac: #C9B8FF;
+$blob-orange: #FFB27A;
+$blob-pink: #F7A8C8;
+$blob-dark-blue: #1F5BD6;
+$blob-dark-violet: #7B3FE4;
+$blob-dark-green: #0E9F6E;
+
+// ---------- Скругления ----------
+$radius-xs: 8px;    // миниатюры страниц
+$radius-sm: 10px;   // значки файлов, внутренние сегменты
+$radius-md: 14px;   // внешний сегмент-контрол, поиск
+$radius-lg: 18px;   // главные кнопки, мелкие карточки
+$radius-xl: 22px;   // карточки
+$radius-2xl: 28px;  // крупные карточки (печать, готово)
+$radius-pill: 999px;
+
+// ---------- Отступы ----------
+$space-1: 4px;
+$space-2: 8px;
+$space-3: 10px;
+$space-4: 12px;
+$space-5: 14px;  // основной gap между карточками
+$space-6: 16px;  // боковые поля экрана и внутренние поля карточек
+$space-7: 20px;  // верхнее поле экрана
+$space-8: 24px;
+
+$screen-padding-x: 16px;
+$screen-padding-top: 20px;
+$screen-padding-bottom: 28px;
+
+// ---------- Размеры ----------
+$touch-min: 44px;        // минимальная зона нажатия
+$button-height: 54px;    // главная кнопка
+$tabbar-height: 64px;
+$tabbar-offset: 22px;    // отступ таб-бара от низа
+$tabbar-space: $tabbar-height + $tabbar-offset + 24px; // запас под таб-бар у контента
+
+// ---------- Типографика (по шкале Apple) ----------
+// размер / межстрочный / насыщенность / трекинг
+$type: (
+  "large-title": (34px, 1.1, 700, -0.02em),
+  "title-1":     (30px, 1.15, 700, -0.02em),
+  "title-2":     (24px, 1.2, 700, -0.01em),
+  "title-3":     (22px, 1.2, 700, -0.01em),
+  "headline":    (17px, 1.3, 600, 0),
+  "body":        (17px, 1.35, 400, 0),
+  "callout":     (16px, 1.4, 400, 0),
+  "subhead":     (15px, 1.4, 400, 0),
+  "footnote":    (13px, 1.4, 400, 0),
+  "caption":     (12px, 1.35, 400, 0),
+  "caption-2":   (11px, 1.3, 500, 0.01em),
+);
+
+// ---------- Тени ----------
+$shadow-card: 0 10px 30px rgba(15, 23, 42, 0.08);
+$shadow-accent: 0 10px 24px rgba(10, 102, 216, 0.28);
+$shadow-success: 0 12px 28px rgba(52, 199, 89, 0.35);
+$shadow-segment: 0 3px 8px rgba(0, 0, 0, 0.12);
+$shadow-thumb: 0 2px 8px rgba(15, 23, 42, 0.08);
+
+// ---------- Движение ----------
+$press-scale: 0.97;
+$press-duration: 100ms;
+$ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+// =====================================================================
+// Миксины
+// =====================================================================
+
+// Текстовый стиль из шкалы: @include text("headline");
+@mixin text($name) {
+  $t: map.get($type, $name);
+  font-size: list.nth($t, 1);
+  line-height: list.nth($t, 2);
+  font-weight: list.nth($t, 3);
+  letter-spacing: list.nth($t, 4);
+}
+
+// Светлое стекло (студенческая часть)
+@mixin glass($radius: $radius-xl) {
+  background: rgba(255, 255, 255, 0.62);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), $shadow-card;
+  border-radius: $radius;
+
+  @media (prefers-reduced-transparency: reduce) {
+    background: #FFFFFF;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+// Тёмное стекло (админка)
+@mixin glass-dark($radius: $radius-xl) {
+  background: rgba(44, 44, 46, 0.55);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 10px 30px rgba(0, 0, 0, 0.3);
+  border-radius: $radius;
+
+  @media (prefers-reduced-transparency: reduce) {
+    background: #1C1C1E;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+// Отклик на нажатие: сжимается сразу при касании
+@mixin pressable {
+  transition: transform $press-duration ease-out;
+  -webkit-tap-highlight-color: transparent;
+
+  &:active { transform: scale($press-scale); }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:active { transform: none; opacity: 0.7; }
+  }
+}
+
+// Главная кнопка (CTA)
+@mixin button-primary {
+  @include pressable;
+  @include text("headline");
+  height: $button-height;
+  border: 0;
+  border-radius: $radius-lg;
+  background: $color-accent;
+  color: $color-accent-on;
+  box-shadow: $shadow-accent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: $space-2;
+  width: 100%;
+
+  &:disabled, &[aria-disabled="true"] {
+    background: $color-disabled-fill;
+    box-shadow: none;
+    cursor: default;
+    &:active { transform: none; }
+  }
+}
+
+// «Мягкая» кнопка-таблетка: «Печать», «Все», «В чат»
+@mixin button-soft {
+  @include pressable;
+  height: 36px;
+  padding: 0 $space-4;
+  border: 0;
+  border-radius: $radius-pill;
+  background: $color-accent-soft;
+  color: $color-accent;
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+}
+
+// Обрезка длинной строки многоточием (имена файлов)
+@mixin truncate {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+// Текст только для экранных дикторов
+@mixin visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+// Размытое цветное пятно фона: @include blob($blob-blue, 300px);
+@mixin blob($color, $size, $blur: 60px, $opacity: 0.55) {
+  position: absolute;
+  width: $size;
+  height: $size;
+  border-radius: 50%;
+  background: $color;
+  filter: blur($blur);
+  opacity: $opacity;
+  pointer-events: none;
+}

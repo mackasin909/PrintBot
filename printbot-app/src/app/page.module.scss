@@ -1,0 +1,16 @@
+@use "../styles/variables" as *;
+
+.page {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.page::before {
+  content: "";
+  @include blob($blob-blue, 280px, 100px, 0.8);
+
+  top: -120px;
+  left: -100px;
+  z-index: -1;
+}

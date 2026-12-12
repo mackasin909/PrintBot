@@ -1,0 +1,224 @@
+@use "../../styles/variables" as *;
+@use "../../styles/breakpoints" as *;
+
+// =====================================
+// HEADER
+// =====================================
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 $space-1;
+}
+
+.greeting {
+  @include text("footnote");
+
+  color: $color-label-secondary;
+}
+
+.headerContent {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.title {
+  @include text("large-title");
+
+  color: $color-label;
+}
+
+.avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: $radius-pill;
+
+  background: rgba(255, 255, 255, 0.75);
+  box-shadow: $shadow-thumb;
+
+  color: $color-accent;
+  font-size: 12px;
+  font-weight: 700;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  @include pressable;
+}
+
+
+// =====================================
+// PRINTER CARD
+// =====================================
+
+.printerCard {
+  @include glass($radius-xl);
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  padding: $space-4 $space-5;
+  min-height: 48px;
+
+  @include pressable;
+
+  @include hover {
+    background: rgba(255, 255, 255, 0.85);
+  }
+}
+
+.printerStatus {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  min-width: 0;
+}
+
+.statusDot {
+  width: 9px;
+  height: 9px;
+  flex-shrink: 0;
+
+  border-radius: $radius-pill;
+  background: $color-success-fill;
+
+  box-shadow: 0 0 0 3px $color-success-soft;
+}
+
+.printerInfo {
+  min-width: 0;
+}
+
+.printerName {
+  @include text("subhead");
+
+  font-weight: 600;
+  color: $color-label;
+
+  @include truncate;
+}
+
+.printerDescription {
+  @include text("caption");
+
+  color: $color-label-secondary;
+
+  @include truncate;
+}
+
+.chevron {
+  flex-shrink: 0;
+
+  color: $color-chevron;
+  font-size: 25px;
+  line-height: 1;
+
+  margin-left: $space-2;
+}
+
+
+// =====================================
+// FREE LIMIT CARD
+// =====================================
+
+.limitCard {
+  @include glass($radius-2xl);
+
+  padding: $space-5 $space-6;
+
+  background:
+    linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.82),
+      rgba(255, 245, 235, 0.76)
+    );
+
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+}
+
+.limitHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.limitLabel {
+  @include text("subhead");
+
+  color: $color-label;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.limitValue {
+  display: flex;
+  align-items: baseline;
+  gap: $space-2;
+
+  span {
+    font-size: 34px;
+    line-height: 1.1;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: $color-label;
+  }
+
+  small {
+    @include text("caption");
+
+    color: $color-label-secondary;
+  }
+}
+
+.limitButton {
+  @include text("footnote");
+
+  color: $color-accent;
+  font-weight: 600;
+
+  @include pressable;
+}
+
+.progressTrack {
+  width: 100%;
+  height: 5px;
+
+  background: $color-track;
+  border-radius: $radius-pill;
+  overflow: hidden;
+}
+
+.progressFill {
+  width: 70%;
+  height: 100%;
+
+  background: $color-accent;
+  border-radius: $radius-pill;
+}
+
+.limitFooter {
+  @include text("caption");
+
+  color: $color-label-secondary;
+}
+
+
+// =====================================
+// RESPONSIVE
+// =====================================
+
+@include down("xs") {
+  .limitCard {
+    padding: $space-4;
+  }
+
+  .printerCard {
+    padding: $space-3 $space-4;
+  }
+}
