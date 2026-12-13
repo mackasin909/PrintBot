@@ -1,0 +1,78 @@
+@use "../../styles/variables" as *;
+
+.filters {
+  display: flex;
+  gap: $space-2;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chip {
+  @include chip;
+}
+
+.chipOn {
+  background: $color-label;
+  border-color: $color-label;
+  color: #FFFFFF;
+}
+
+.list {
+  overflow: hidden;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: $space-4;
+  padding: $space-4 $space-6;
+
+  & + & {
+    border-top: 1px solid $color-separator;
+  }
+}
+
+.info {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.name {
+  @include text("callout");
+  font-weight: 500;
+  color: $color-label;
+  @include truncate;
+}
+
+.meta {
+  @include text("footnote");
+  color: $color-label-tertiary;
+}
+
+.side {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.price {
+  @include text("footnote");
+  color: $color-label-secondary;
+  white-space: nowrap;
+}
+
+.empty {
+  padding: $space-8 $space-6;
+  text-align: center;
+  @include text("callout");
+  color: $color-label-tertiary;
+}
+
+.footnote {
+  @include text("footnote");
+  color: $color-label-tertiary;
+  text-align: center;
+  padding: 0 $space-6;
+}

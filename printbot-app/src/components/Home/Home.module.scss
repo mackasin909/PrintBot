@@ -7,39 +7,35 @@
 
 .header {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 0 $space-1;
-}
-
-.greeting {
-  @include text("footnote");
-
-  color: $color-label-secondary;
-}
-
-.headerContent {
-  display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: $space-4;
+  padding-top: $space-1;
+}
+
+.headerText {
+  min-width: 0;
+}
+
+.eyebrow {
+  @include text("subhead");
+  color: $color-label-secondary;
 }
 
 .title {
   @include text("large-title");
-
   color: $color-label;
 }
 
 .avatar {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
   border-radius: $radius-pill;
 
-  background: rgba(255, 255, 255, 0.75);
-  box-shadow: $shadow-thumb;
-
+  background: $color-accent-tint;
   color: $color-accent;
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 700;
 
   display: flex;
@@ -49,94 +45,65 @@
   @include pressable;
 }
 
-
 // =====================================
 // PRINTER CARD
 // =====================================
 
 .printerCard {
-  @include glass($radius-xl);
-
   display: flex;
   align-items: center;
-  justify-content: space-between;
-
-  padding: $space-4 $space-5;
-  min-height: 48px;
+  gap: $space-4;
+  padding: $space-6;
 
   @include pressable;
-
-  @include hover {
-    background: rgba(255, 255, 255, 0.85);
-  }
 }
 
-.printerStatus {
+.printerIcon {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: $radius-md;
+  background: $color-success-soft;
+  color: $color-success;
+
   display: flex;
   align-items: center;
-  gap: $space-3;
-  min-width: 0;
-}
-
-.statusDot {
-  width: 9px;
-  height: 9px;
-  flex-shrink: 0;
-
-  border-radius: $radius-pill;
-  background: $color-success-fill;
-
-  box-shadow: 0 0 0 3px $color-success-soft;
+  justify-content: center;
 }
 
 .printerInfo {
+  flex: 1 1 auto;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .printerName {
-  @include text("subhead");
-
-  font-weight: 600;
+  @include text("headline");
   color: $color-label;
-
-  @include truncate;
 }
 
 .printerDescription {
-  @include text("caption");
-
+  @include text("subhead");
   color: $color-label-secondary;
-
-  @include truncate;
 }
 
-.chevron {
+.onlineBadge {
   flex-shrink: 0;
-
-  color: $color-chevron;
-  font-size: 25px;
-  line-height: 1;
-
-  margin-left: $space-2;
+  padding: 4px $space-3;
+  border-radius: $radius-pill;
+  background: $color-success-soft;
+  color: $color-success;
+  @include text("footnote");
+  font-weight: 600;
 }
-
 
 // =====================================
 // FREE LIMIT CARD
 // =====================================
 
 .limitCard {
-  @include glass($radius-2xl);
-
-  padding: $space-5 $space-6;
-
-  background:
-    linear-gradient(
-      135deg,
-      rgba(255, 255, 255, 0.82),
-      rgba(255, 245, 235, 0.76)
-    );
-
+  padding: $space-6;
   display: flex;
   flex-direction: column;
   gap: $space-3;
@@ -144,81 +111,190 @@
 
 .limitHeader {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
 }
 
 .limitLabel {
-  @include text("subhead");
+  @include text("callout");
+  color: $color-label-secondary;
+}
 
-  color: $color-label;
+.limitLink {
+  @include text("subhead");
   font-weight: 600;
-  margin-bottom: 2px;
+  color: $color-accent;
 }
 
 .limitValue {
-  display: flex;
-  align-items: baseline;
-  gap: $space-2;
+  @include text("callout");
+  color: $color-label-secondary;
 
   span {
     font-size: 34px;
     line-height: 1.1;
-    font-weight: 700;
+    font-weight: 800;
     letter-spacing: -0.03em;
     color: $color-label;
+    margin-right: $space-2;
   }
-
-  small {
-    @include text("caption");
-
-    color: $color-label-secondary;
-  }
-}
-
-.limitButton {
-  @include text("footnote");
-
-  color: $color-accent;
-  font-weight: 600;
-
-  @include pressable;
-}
-
-.progressTrack {
-  width: 100%;
-  height: 5px;
-
-  background: $color-track;
-  border-radius: $radius-pill;
-  overflow: hidden;
-}
-
-.progressFill {
-  width: 70%;
-  height: 100%;
-
-  background: $color-accent;
-  border-radius: $radius-pill;
 }
 
 .limitFooter {
-  @include text("caption");
-
+  @include text("footnote");
   color: $color-label-secondary;
 }
 
+// =====================================
+// UPLOAD CTA
+// =====================================
+
+.uploadButton {
+  display: flex;
+  align-items: center;
+  gap: $space-6;
+  padding: $space-6;
+  border-radius: $radius-2xl;
+  background: $color-accent;
+  color: $color-accent-on;
+  box-shadow: $shadow-accent;
+
+  @include pressable;
+
+  @include hover {
+    background: $color-accent-pressed;
+  }
+}
+
+.uploadIcon {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: $radius-md;
+  background: rgba(255, 255, 255, 0.18);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.uploadText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.uploadTitle {
+  @include text("title-3");
+}
+
+.uploadHint {
+  @include text("subhead");
+  color: $color-accent-subtle-text;
+}
+
+// =====================================
+// BONUS BANNER
+// =====================================
+
+.bonus {
+  display: flex;
+  align-items: center;
+  gap: $space-4;
+  padding: $space-4 $space-6;
+  border-radius: $radius-xl;
+  background: $color-warning-soft;
+  color: $color-warning-text;
+  @include text("subhead");
+
+  @include pressable;
+
+  b {
+    font-weight: 700;
+    color: $color-warning;
+  }
+}
+
+.bonusIcon {
+  flex-shrink: 0;
+  color: $color-warning;
+}
+
+// =====================================
+// RECENT FILES
+// =====================================
+
+.recent {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.sectionTitle {
+  @include text("title-3");
+  color: $color-label;
+}
+
+.sectionLink {
+  @include text("subhead");
+  font-weight: 600;
+  color: $color-accent;
+}
+
+.fileList {
+  overflow: hidden;
+}
+
+.fileRow {
+  display: flex;
+  align-items: center;
+  gap: $space-4;
+  padding: $space-4 $space-6;
+
+  & + & {
+    border-top: 1px solid $color-separator;
+  }
+}
+
+.fileIcon {
+  flex-shrink: 0;
+  color: $color-label-secondary;
+}
+
+.fileInfo {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.fileName {
+  @include text("callout");
+  font-weight: 500;
+  color: $color-label;
+  @include truncate;
+}
+
+.fileMeta {
+  @include text("footnote");
+  color: $color-label-tertiary;
+  @include truncate;
+}
 
 // =====================================
 // RESPONSIVE
 // =====================================
 
 @include down("xs") {
-  .limitCard {
-    padding: $space-4;
+  .title {
+    font-size: 24px;
   }
 
-  .printerCard {
-    padding: $space-3 $space-4;
+  .uploadTitle {
+    font-size: 17px;
   }
 }
