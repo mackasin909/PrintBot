@@ -1,0 +1,331 @@
+@use "../../styles/variables" as *;
+
+// =====================================
+// HEADER
+// =====================================
+
+.eyebrow {
+  @include text("footnote");
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: $dark-label-secondary;
+}
+
+.title {
+  @include text("title-1");
+  color: $dark-label;
+}
+
+// =====================================
+// SEGMENTED / CHIPS
+// =====================================
+
+.segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  border-radius: $radius-lg;
+  background: $dark-surface;
+}
+
+.segment {
+  height: 42px;
+  border-radius: $radius-md;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  @include text("callout");
+  font-weight: 600;
+  color: $dark-label-tertiary;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.segmentOn {
+  background: $dark-surface-2;
+  color: $dark-label;
+}
+
+.chips {
+  display: flex;
+  gap: $space-2;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chip {
+  @include pressable;
+  @include text("subhead");
+  font-weight: 600;
+  height: 36px;
+  padding: 0 $space-5;
+  border-radius: $radius-pill;
+  border: 1px solid #475569;
+  color: $dark-label-tertiary;
+  white-space: nowrap;
+}
+
+.chipOn {
+  background: $dark-label;
+  border-color: $dark-label;
+  color: $dark-bg;
+}
+
+// =====================================
+// STATS
+// =====================================
+
+.stat {
+  @include card-dark($radius-xl);
+  padding: $space-6;
+  display: flex;
+  flex-direction: column;
+  gap: $space-1;
+}
+
+.statLabel {
+  @include text("footnote");
+  color: $dark-label-secondary;
+}
+
+.statValue {
+  font-size: 28px;
+  line-height: 1.15;
+  font-weight: 800;
+  color: $dark-label;
+  white-space: nowrap;
+}
+
+// =====================================
+// CARDS
+// =====================================
+
+.card {
+  @include card-dark($radius-2xl);
+  padding: $space-6;
+  display: flex;
+  flex-direction: column;
+  gap: $space-6;
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cardTitle {
+  @include text("headline");
+  font-size: 17px;
+  font-weight: 700;
+  color: $dark-label;
+}
+
+.badgeOnline,
+.badgePaused {
+  padding: 4px $space-3;
+  border-radius: $radius-pill;
+  @include text("footnote");
+  font-weight: 600;
+}
+
+.badgeOnline {
+  background: $dark-success-soft;
+  color: $dark-success;
+}
+
+.badgePaused {
+  background: $dark-warning-soft;
+  color: $dark-warning;
+}
+
+.meter {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+}
+
+.meterHead {
+  display: flex;
+  justify-content: space-between;
+  gap: $space-3;
+  @include text("subhead");
+  color: $dark-label-tertiary;
+
+  b {
+    font-weight: 700;
+    color: $dark-label;
+  }
+}
+
+.warn {
+  color: $dark-warning !important;
+}
+
+.muted {
+  color: $dark-label-secondary;
+}
+
+.errors {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+}
+
+.errorsTitle {
+  @include text("subhead");
+  color: $dark-label-tertiary;
+}
+
+.errorRow {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  gap: $space-3;
+  @include text("subhead");
+}
+
+.errorTime {
+  color: $dark-label-secondary;
+}
+
+.errorText {
+  color: $dark-label;
+}
+
+.errorStatus {
+  color: $dark-success;
+  font-weight: 600;
+}
+
+.outlineDanger,
+.primary {
+  height: 46px;
+  border-radius: $radius-md;
+  @include text("callout");
+  font-weight: 700;
+  @include pressable;
+}
+
+.outlineDanger {
+  border: 1px solid $dark-danger-border;
+  color: $dark-danger;
+}
+
+.primary {
+  background: $color-accent;
+  color: #FFFFFF;
+}
+
+.note {
+  @include text("footnote");
+  color: $dark-label-secondary;
+  margin-top: -$space-2;
+}
+
+// =====================================
+// USERS
+// =====================================
+
+.search {
+  width: 100%;
+  height: 48px;
+  padding: 0 $space-6;
+  border-radius: $radius-md;
+  border: 1px solid #334155;
+  background: $dark-surface;
+  color: $dark-label;
+  @include text("callout");
+
+  &::placeholder {
+    color: #64748B;
+  }
+
+  &:focus {
+    outline: none;
+    border-color: $dark-info;
+  }
+}
+
+.userCard {
+  @include card-dark($radius-xl);
+  padding: $space-4 $space-6;
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+}
+
+.userBlocked .userRow > :not(button) {
+  opacity: 0.6;
+}
+
+.userRow {
+  display: flex;
+  align-items: center;
+  gap: $space-4;
+}
+
+.userAvatar {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: $radius-pill;
+  background: $dark-surface-2;
+  color: $dark-label-tertiary;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  @include text("subhead");
+  font-weight: 700;
+}
+
+.userInfo {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.userName {
+  @include text("callout");
+  font-weight: 700;
+  color: $dark-label;
+}
+
+.userMeta {
+  @include text("footnote");
+  color: $dark-label-secondary;
+}
+
+.block,
+.unblock {
+  flex-shrink: 0;
+  height: 36px;
+  padding: 0 $space-4;
+  border-radius: $radius-sm;
+  @include text("subhead");
+  font-weight: 700;
+  @include pressable;
+}
+
+.block {
+  border: 1px solid $dark-danger-border;
+  color: $dark-danger;
+}
+
+.unblock {
+  border: 1px solid #16A34A;
+  color: $dark-success;
+}
+
+.userNote {
+  padding: $space-2 $space-4;
+  border-radius: $radius-sm;
+  background: $dark-warning-soft;
+  color: $dark-warning;
+  @include text("subhead");
+}
+
+.empty {
+  padding: $space-8 0;
+  text-align: center;
+  color: $dark-label-secondary;
+  @include text("callout");
+}

@@ -1,0 +1,160 @@
+@use "../../styles/variables" as *;
+
+.card {
+  padding: $space-6;
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+}
+
+.cardTitle {
+  @include text("headline");
+  font-weight: 700;
+  color: $color-label;
+}
+
+.divider {
+  height: 1px;
+  background: $color-separator;
+}
+
+.note {
+  @include text("footnote");
+  color: $color-label-tertiary;
+}
+
+// ---------- Лимиты ----------
+
+.limit {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+}
+
+.limitHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: $space-3;
+}
+
+.limitTitle {
+  @include text("headline");
+  font-weight: 700;
+  color: $color-label;
+}
+
+.limitValue {
+  @include text("callout");
+  color: $color-label-secondary;
+  white-space: nowrap;
+
+  b {
+    font-size: 20px;
+    font-weight: 800;
+    color: $color-label;
+  }
+}
+
+// ---------- Бонусы ----------
+
+.bonus {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-4;
+  padding: $space-6;
+  border-radius: $radius-xl;
+  background: $color-warning-soft;
+}
+
+.bonusLabel {
+  @include text("subhead");
+  color: $color-warning;
+}
+
+.bonusValue {
+  font-size: 30px;
+  line-height: 1.15;
+  font-weight: 800;
+  color: $color-warning-text;
+}
+
+.bonusNote {
+  @include text("footnote");
+  color: $color-warning;
+}
+
+.invite {
+  flex-shrink: 0;
+  height: 44px;
+  padding: 0 $space-6;
+  border-radius: $radius-md;
+  background: $color-warning;
+  color: #FFFFFF;
+  @include text("headline");
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+
+  @include pressable;
+}
+
+// ---------- График ----------
+
+.chart {
+  height: 150px;
+  margin-top: $space-6;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: $space-2;
+  align-items: end;
+}
+
+.col {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: stretch;
+  gap: $space-1;
+  text-align: center;
+}
+
+.colValue {
+  @include text("caption");
+  color: $color-label-secondary;
+}
+
+.bar {
+  flex: 0 0 auto;
+  border-radius: 4px;
+  background: $color-accent;
+}
+
+.barEmpty {
+  height: 3px;
+  background: $color-track;
+}
+
+.colDay {
+  @include text("footnote");
+  color: $color-label-secondary;
+  margin-top: $space-2;
+}
+
+// ---------- Правила ----------
+
+.rules {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+  padding-left: $space-6 !important;
+  list-style: disc !important;
+  @include text("callout");
+  color: $color-label-secondary;
+
+  li::marker {
+    color: $color-label;
+  }
+}

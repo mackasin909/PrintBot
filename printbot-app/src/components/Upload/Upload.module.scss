@@ -1,0 +1,115 @@
+@use "../../styles/variables" as *;
+
+.dropzone {
+  width: 100%;
+  min-height: 150px;
+  padding: $space-8 $space-6;
+  border: 2px dashed #93C5FD;
+  border-radius: $radius-2xl;
+  background: $color-accent-soft;
+  color: $color-accent;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: $space-2;
+  text-align: center;
+
+  @include pressable;
+}
+
+.dropTitle {
+  @include text("title-3");
+  margin-top: $space-2;
+}
+
+.dropHint {
+  @include text("subhead");
+  color: $color-accent-pressed;
+}
+
+.rule {
+  padding: $space-4;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-radius: $radius-lg;
+}
+
+.ruleLabel {
+  @include text("footnote");
+  color: $color-label-tertiary;
+}
+
+.ruleValue {
+  @include text("subhead");
+  font-weight: 700;
+  color: $color-label;
+  white-space: nowrap;
+}
+
+.sectionTitle {
+  @include text("headline");
+  color: $color-label-secondary;
+  margin-bottom: -$space-1;
+}
+
+.file {
+  padding: $space-6;
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+}
+
+.fileError {
+  border: 1px solid $color-danger-border;
+}
+
+.fileRow {
+  display: flex;
+  align-items: center;
+  gap: $space-4;
+}
+
+.fileRowTop {
+  align-items: flex-start;
+}
+
+.fileInfo {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.fileName {
+  @include text("callout");
+  font-weight: 600;
+  color: $color-label;
+  overflow-wrap: anywhere;
+}
+
+.fileMeta {
+  @include text("footnote");
+  color: $color-label-tertiary;
+}
+
+.ok {
+  flex-shrink: 0;
+  color: $color-success;
+}
+
+.errorText {
+  @include text("subhead");
+  font-weight: 600;
+  color: $color-danger;
+}
+
+.errorHint {
+  @include text("footnote");
+  color: $color-label-secondary;
+  margin-top: 2px;
+}
+
+.next {
+  @include button-primary;
+}

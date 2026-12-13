@@ -1,0 +1,88 @@
+@use "../../styles/variables" as *;
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+}
+
+.sectionTitle {
+  @include text("headline");
+  font-weight: 700;
+  color: $color-label;
+}
+
+.problem {
+  min-height: 64px;
+  padding: $space-4 $space-5;
+  text-align: left;
+  @include text("subhead");
+  font-weight: 700;
+  color: $color-label;
+  @include pressable;
+}
+
+// ---------- FAQ ----------
+
+.faq {
+  overflow: hidden;
+}
+
+.faqTitle {
+  @include text("headline");
+  font-weight: 700;
+  color: $color-label;
+  padding: $space-6 $space-6 $space-3;
+}
+
+.faqItem {
+  border-top: 1px solid $color-separator;
+}
+
+.question {
+  width: 100%;
+  min-height: 52px;
+  padding: $space-4 $space-6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-4;
+  text-align: left;
+  @include text("callout");
+  font-weight: 500;
+  color: $color-label;
+
+  svg {
+    flex-shrink: 0;
+    color: $color-label-secondary;
+  }
+}
+
+// Плавное раскрытие ответа через grid-rows 0fr → 1fr
+.answerWrap {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 250ms $ease-out;
+
+  > * {
+    overflow: hidden;
+  }
+}
+
+.answerOpen {
+  grid-template-rows: 1fr;
+}
+
+.answer {
+  padding: 0 $space-6;
+  @include text("subhead");
+  color: $color-label-secondary;
+
+  .answerOpen & {
+    padding-bottom: $space-4;
+  }
+}
+
+.support {
+  @include button-primary;
+}

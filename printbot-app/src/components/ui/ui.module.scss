@@ -1,0 +1,168 @@
+@use "../../styles/variables" as *;
+@use "../../styles/breakpoints" as *;
+
+// =====================================
+// TAB BAR
+// =====================================
+
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+
+  background: rgba(255, 255, 255, 0.96);
+  border-top: 1px solid $color-border;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+
+  padding-bottom: var(--safe-bottom, 0px);
+}
+
+.tabbarInner {
+  max-width: $content-max-width;
+  height: $tabbar-height;
+  margin: 0 auto;
+
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+
+  color: $color-label-tertiary;
+  @include text("caption-2");
+  font-size: 11px;
+  font-weight: 500;
+
+  @include pressable;
+}
+
+.tabActive {
+  color: $color-accent;
+  font-weight: 600;
+}
+
+// =====================================
+// PAGE HEADER (с кнопкой «назад»)
+// =====================================
+
+.pageHeader {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  margin-left: -$space-2;
+  min-height: $touch-min;
+}
+
+.backButton {
+  width: $touch-min;
+  height: $touch-min;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: $radius-pill;
+  color: $color-label;
+
+  @include pressable;
+
+  @include hover {
+    background: rgba(0, 0, 0, 0.04);
+  }
+}
+
+.pageHeaderText {
+  min-width: 0;
+}
+
+.pageTitle {
+  @include text("title-2");
+  color: $color-label;
+}
+
+.pageSubtitle {
+  @include text("subhead");
+  color: $color-label-tertiary;
+  @include truncate;
+}
+
+// Крупный заголовок для экранов из таб-бара
+.largeTitle {
+  @include text("large-title");
+  color: $color-label;
+}
+
+.largeSubtitle {
+  @include text("subhead");
+  color: $color-label-tertiary;
+  margin-top: 2px;
+}
+
+// =====================================
+// FILE BADGE
+// =====================================
+
+.fileBadge {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: $radius-sm;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.fileBadgePdf {
+  background: $file-pdf-bg;
+  color: $file-pdf-fg;
+}
+
+.fileBadgeDocx {
+  background: $file-doc-bg;
+  color: $file-doc-fg;
+}
+
+// =====================================
+// PROGRESS
+// =====================================
+
+.progress {
+  width: 100%;
+  height: 8px;
+  border-radius: $radius-pill;
+  background: $color-track;
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  border-radius: $radius-pill;
+  background: $color-accent;
+  transition: width 400ms $ease-out;
+}
+
+// =====================================
+// STATUS TEXT
+// =====================================
+
+.status {
+  @include text("footnote");
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status_done { color: $color-success; }
+.status_cancelled { color: $color-label-tertiary; }
+.status_error { color: $color-danger; }

@@ -1,0 +1,156 @@
+@use "../../styles/variables" as *;
+
+.hero {
+  padding: $space-7;
+  border-radius: $radius-2xl;
+  background: $color-warning;
+  color: #FFFFFF;
+}
+
+.heroEyebrow {
+  @include text("subhead");
+  font-weight: 600;
+  color: #FFEDD5;
+}
+
+.heroTitle {
+  @include text("title-1");
+  margin-top: $space-1;
+}
+
+.heroText {
+  @include text("callout");
+  color: #FFEDD5;
+  margin-top: $space-3;
+}
+
+.card {
+  padding: $space-6;
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+}
+
+.label {
+  @include text("subhead");
+  font-weight: 600;
+  color: $color-label-secondary;
+  margin-bottom: -$space-1;
+}
+
+.linkRow {
+  display: flex;
+  gap: $space-2;
+}
+
+.link {
+  flex: 1 1 auto;
+  height: 44px;
+  padding: 0 $space-4;
+  border-radius: $radius-md;
+  background: $color-field;
+  @include text("callout");
+  color: $color-label;
+  line-height: 44px;
+  @include truncate;
+}
+
+.copy {
+  flex-shrink: 0;
+  height: 44px;
+  padding: 0 $space-6;
+  border-radius: $radius-md;
+  background: $color-label;
+  color: #FFFFFF;
+  @include text("callout");
+  font-weight: 700;
+
+  @include pressable;
+}
+
+.share {
+  @include button-soft;
+}
+
+.stat {
+  padding: $space-4;
+  display: flex;
+  flex-direction: column;
+  border-radius: $radius-lg;
+}
+
+.statValue {
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: 800;
+  color: $color-label;
+}
+
+.statAccent {
+  color: $color-warning;
+}
+
+.statLabel {
+  @include text("footnote");
+  color: $color-label-secondary;
+}
+
+// ---------- Список друзей ----------
+
+.list {
+  overflow: hidden;
+}
+
+.listTitle {
+  @include text("headline");
+  font-weight: 700;
+  color: $color-label;
+  padding: $space-6 $space-6 $space-2;
+}
+
+.friend {
+  display: flex;
+  align-items: center;
+  gap: $space-4;
+  padding: $space-3 $space-6;
+
+  & + & {
+    border-top: 1px solid $color-separator;
+  }
+}
+
+.avatar {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: $radius-pill;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  @include text("subhead");
+  font-weight: 700;
+}
+
+.tone_indigo { background: #E0E7FF; color: #4338CA; }
+.tone_pink { background: #FCE7F3; color: #9D174D; }
+.tone_gray { background: $color-field; color: $color-label-secondary; }
+
+.friendName {
+  flex: 1 1 auto;
+  @include text("callout");
+  color: $color-label;
+  @include truncate;
+}
+
+.credited {
+  @include text("footnote");
+  font-weight: 600;
+  color: $color-success;
+  white-space: nowrap;
+}
+
+.waiting {
+  @include text("footnote");
+  color: $color-label-tertiary;
+  white-space: nowrap;
+}

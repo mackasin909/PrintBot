@@ -1,0 +1,283 @@
+@use "../../styles/variables" as *;
+
+.card {
+  padding: $space-6;
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-3;
+}
+
+.cardTitle {
+  @include text("headline");
+  font-weight: 700;
+  color: $color-label;
+}
+
+.sectionTitle {
+  @include text("headline");
+  font-weight: 700;
+  color: $color-label;
+  margin-bottom: -$space-1;
+}
+
+.note {
+  @include text("footnote");
+  color: $color-label-tertiary;
+}
+
+.danger {
+  color: $color-danger !important;
+}
+
+.divider {
+  height: 1px;
+  background: $color-separator;
+}
+
+// ---------- Страницы ----------
+
+.chips {
+  display: flex;
+  gap: $space-2;
+}
+
+.chip {
+  @include chip;
+  height: 32px;
+  padding: 0 $space-4;
+}
+
+.thumbs {
+  margin: 0 (-$space-6);
+  padding: 2px $space-6;
+  scroll-padding: 0 $space-6;
+}
+
+.thumb {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $space-1;
+  @include pressable;
+}
+
+.thumbPage {
+  width: 46px;
+  height: 62px;
+  padding: 7px 6px;
+  border-radius: $radius-xs;
+  border: 2px solid $color-border;
+  background: $color-surface;
+
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  opacity: 0.55;
+  transition: border-color 150ms ease, opacity 150ms ease;
+
+  i {
+    display: block;
+    height: 2px;
+    border-radius: 2px;
+    background: #D1D5DB;
+  }
+
+  .lineShort { width: 55%; height: 3px; background: #9CA3AF; }
+  .lineMid { width: 75%; }
+  .block { height: 10px; background: #E5E7EB; }
+}
+
+.thumbOn .thumbPage {
+  border-color: $color-accent;
+  opacity: 1;
+}
+
+.thumbNum {
+  @include text("caption");
+  color: $color-label-tertiary;
+}
+
+.thumbOn .thumbNum {
+  color: $color-accent;
+  font-weight: 600;
+}
+
+// ---------- Режим ----------
+
+.mode {
+  @include card($radius-xl);
+  border: 2px solid $color-border;
+  padding: $space-4 $space-6 $space-6;
+  text-align: left;
+
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  @include pressable;
+}
+
+.modeOn {
+  border-color: $color-accent;
+}
+
+.modePrice {
+  @include text("subhead");
+  font-weight: 700;
+  margin-bottom: $space-1;
+}
+
+.priceFree { color: $color-success; }
+.pricePaid { color: $color-accent; }
+
+.modeTitle {
+  @include text("title-3");
+  font-size: 17px;
+  color: $color-label;
+}
+
+.modeText {
+  @include text("footnote");
+  color: $color-label-secondary;
+  margin-top: 2px;
+}
+
+// ---------- Сегмент «стороны» ----------
+
+.segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 3px;
+  border-radius: $radius-md;
+  background: $color-fill-segmented;
+}
+
+.segment {
+  height: 40px;
+  border-radius: $radius-sm;
+  @include text("callout");
+  font-weight: 600;
+  color: $color-label-tertiary;
+  transition: background-color 150ms ease, color 150ms ease;
+
+  &:disabled {
+    cursor: not-allowed;
+    color: $color-label-disabled;
+  }
+}
+
+.segmentOn {
+  background: $color-surface;
+  color: $color-label;
+  box-shadow: $shadow-segment;
+}
+
+// ---------- Копии ----------
+
+.copies {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+}
+
+.stepButton {
+  width: 44px;
+  height: 44px;
+  border-radius: $radius-md;
+  border: 1px solid #D1D5DB;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: $color-label;
+
+  @include pressable;
+
+  &:disabled {
+    color: $color-label-disabled;
+    cursor: default;
+    &:active { transform: none; }
+  }
+}
+
+.stepValue {
+  min-width: 24px;
+  text-align: center;
+  @include text("title-3");
+  color: $color-label;
+}
+
+// ---------- Итог ----------
+
+.summary {
+  gap: $space-4;
+}
+
+.summaryList {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: $space-4;
+  }
+
+  dt {
+    @include text("callout");
+    color: $color-label-secondary;
+  }
+
+  dd {
+    margin: 0;
+    @include text("callout");
+    font-weight: 700;
+    color: $color-label;
+    white-space: nowrap;
+  }
+}
+
+.total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+
+  span {
+    @include text("title-3");
+    font-size: 17px;
+    color: $color-label;
+  }
+
+  strong {
+    font-size: 30px;
+    line-height: 1;
+    font-weight: 800;
+    color: $color-label;
+  }
+}
+
+// ---------- Кнопка ----------
+
+.submit {
+  @include button-primary;
+}
+
+.submitHint {
+  @include text("footnote");
+  color: $color-label-tertiary;
+  text-align: center;
+}
