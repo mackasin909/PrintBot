@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { CheckIcon, PhoneIcon, PrinterIcon } from "@/components/ui/Icons";
-import { user } from "@/data/mock";
+import { useTelegramUser } from "@/hooks/useTelegramUser";
 
 import styles from "./Register.module.scss";
 
@@ -13,7 +13,10 @@ const courses = ["1 курс", "2 курс", "3 курс", "4 курс", "Маг
 
 export default function Register() {
   const router = useRouter();
-  const [name, setName] = useState(user.fullName);
+  const tgUser = useTelegramUser();
+  // Пока пользователь не начал печатать, подставляем имя из Telegram.
+  const [typedName, setName] = useState(null);
+  const name = typedName ?? tgUser?.fullName ?? "";
   const [agree, setAgree] = useState(true);
   const [phoneShared, setPhoneShared] = useState(false);
 

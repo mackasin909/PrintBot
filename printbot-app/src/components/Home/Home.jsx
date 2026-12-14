@@ -3,7 +3,9 @@ import Link from "next/link";
 import { FileIcon, GiftIcon, PrinterIcon, UploadIcon } from "@/components/ui/Icons";
 import { Progress, StatusLabel } from "@/components/ui/Bits";
 import TabBar from "@/components/ui/TabBar";
-import { formatPrice, history, limits, printPoint, user } from "@/data/mock";
+import { formatPrice, history, limits, printPoint } from "@/data/mock";
+
+import HomeGreeting from "./HomeGreeting";
 
 import styles from "./Home.module.scss";
 
@@ -14,15 +16,7 @@ export default function Home() {
   return (
     <main className="app-screen">
       <div className="screen screen--with-tabbar">
-        <header className={styles.header}>
-          <div className={styles.headerText}>
-            <p className={styles.eyebrow}>Бесплатная печать для студентов</p>
-            <h1 className={styles.title}>Привет, {user.firstName}</h1>
-          </div>
-          <Link href="/register" className={styles.avatar} aria-label="Профиль">
-            {user.initials}
-          </Link>
-        </header>
+        <HomeGreeting />
 
         <Link href="/point" className={`card ${styles.printerCard}`}>
           <span className={styles.printerIcon}>

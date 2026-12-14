@@ -151,3 +151,10 @@ export const MinusIcon = (p) => (
     <path d="M5 12h14" />
   </Svg>
 );
+
+export const UserIcon = (p) => (
+  <Svg {...p}>
+    <circle cx="12" cy="8" r="4" />
+    <path d="M4 21c.8-4 4-6.5 8-6.5s7.2 2.5 8 6.5" />
+  </Svg>
+);

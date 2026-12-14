@@ -1,9 +1,6 @@
 // Демо-данные для вёрстки. Позже их заменит ответ бэкенда.
 
 export const user = {
-  firstName: "Айжан",
-  fullName: "Айжан Серикова",
-  initials: "АС",
   referralLink: "t.me/printbot?start=ref_aizhan",
 };
 
@@ -88,11 +85,7 @@ export const adPackages = [
 
 // flag: suspicious | blocked
 export const adminUsers = [
-  { id: 1, initials: "АС", name: "Айжан Серикова", meta: "@aizhan_s · сегодня 6 · всего 212 листов" },
-  { id: 2, initials: "ДК", name: "Данияр Касымов", meta: "@daniyar_k · сегодня 20 · всего 640 листов", flag: "suspicious", note: "Каждый день упирается в лимит. Возможно, печатает на продажу." },
-  { id: 3, initials: "МА", name: "Мадина Ахметова", meta: "@madina_a · сегодня 0 · всего 98 листов" },
-  { id: 4, initials: "НБ", name: "Нурлан Б.", meta: "@nurlan_b2 · заблокирован 8 дек", flag: "blocked", note: "3 аккаунта с одного номера телефона." },
-  { id: 5, initials: "ТН", name: "Тимур Нурланов", meta: "@timur_n · сегодня 4 · всего 31 лист" },
+  { id: 1, initials: "АС", name: "XxX", meta: "@mackasin919 · сегодня 6 · всего 212 листов" },
 ];
 
 export const formatPrice = (n) => `${n.toLocaleString("ru-RU")} ₸`;
