@@ -133,14 +133,31 @@ def pages_to_text(pages: list[int]) -> str:
     return ",".join(parts)
 
 
-def extract_pages(src: Path, pages: list[int], copies: int, dst: Path) -> None:
-    """Собирает PDF только из выбранных страниц, повторённых copies раз (копии подряд)."""
+def extract_pages(src: Path, pages: list[int], copies: int, dst: Path, backs: list[str | None] | None = None) -> None:
+    """Собирает PDF только из выбранных страниц, повторённых copies раз (копии подряд).
+
+    backs — оборот каждого листа (PDF рекламы или None — пустой). Если задан, после каждой
+    страницы студента идёт страница оборота: PDF печатается в двустороннем режиме.
+    """
     reader = PdfReader(str(src))
     if reader.is_encrypted:
         reader.decrypt("")
     writer = PdfWriter()
+    back_pages: dict[str, object] = {}
+    sheet = 0
     for _ in range(copies):
         for p in pages:
-            writer.add_page(reader.pages[p - 1])
+            page = reader.pages[p - 1]
+            writer.add_page(page)
+            if backs is not None:
+                back = backs[sheet] if sheet < len(backs) else None
+                if back:
+                    if back not in back_pages:
+                        back_pages[back] = PdfReader(back).pages[0]
+                    writer.add_page(back_pages[back])
+                else:
+                    box = page.mediabox
+                    writer.add_blank_page(width=float(box.width), height=float(box.height))
+            sheet += 1
     with open(dst, "wb") as f:
         writer.write(f)

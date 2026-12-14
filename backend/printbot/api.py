@@ -6,12 +6,12 @@ import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, FastAPI, File, Header, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
-from . import auth, config, db
+from . import ads, auth, config, db
 from . import jobs
 from .convert import ConvertError, check_extension, process_upload
 from .jobs import JobError, cancel_job, create_job
@@ -213,12 +213,13 @@ def save_user_phone(uid: int, phone: str) -> None:
 @api.get("/limits")
 def get_limits(user=Depends(current_user)):
     with db.tx() as con:
+        lim = db.limits(con, user["id"])
         return {
-            **db.limits(con, user["id"]),
+            **lim,
             "chart": db.week_chart(con, user["id"]),
             "rules": {
-                "day": config.DAY_LIMIT,
-                "week": config.WEEK_LIMIT,
+                "day": lim["today"]["total"],
+                "week": lim["week"]["total"],
                 "maxMb": config.MAX_FILE_MB,
                 "maxPages": config.MAX_PAGES,
             },
@@ -429,13 +430,22 @@ def admin_overview(period: str = "today", _=Depends(admin_user)):
         ).fetchall()
         queue = con.execute("SELECT COUNT(*) c FROM jobs WHERE status IN ('queued','printing')").fetchone()["c"]
         paused = db.is_paused(con)
+        ad_sheets = con.execute(
+            "SELECT COALESCE(SUM(ja.sheets),0) s FROM job_ads ja JOIN jobs j ON j.id=ja.job_id WHERE j.created_at>=?",
+            (since,),
+        ).fetchone()["s"]
+        defaults = db.default_limits(con)
+        ads_on = db.ads_enabled(con)
     return {
         "point": config.POINT_NAME,
+        "defaults": {"day": defaults[0], "week": defaults[1]},
+        "adsEnabled": ads_on,
         "stats": [
             {"label": "Напечатано листов", "value": printed["s"]},
             {"label": "Студентов печатали", "value": printed["u"]},
             {"label": "Заданий выполнено", "value": printed["j"]},
             {"label": "Новых пользователей", "value": f"{new_users} / {total_users}"},
+            {"label": "Листов с рекламой", "value": ad_sheets if ads_on or ad_sheets else "выкл."},
         ],
         "printer": {
             "online": printer_online(),
@@ -490,7 +500,7 @@ def admin_users(q: str = "", filter: str = "all", _=Depends(admin_user)):
                     WHERE status IN ('queued','printing','done') AND created_at>=? GROUP BY user_id, d
                 ) WHERE s>=? GROUP BY user_id
                 """,
-                (week_ago, config.DAY_LIMIT),
+                (week_ago, db.default_limits(con)[0]),
             )
         }
 
@@ -526,9 +536,16 @@ def admin_users(q: str = "", filter: str = "all", _=Depends(admin_user)):
                 "note": " ".join(notes) or None,
                 "blocked": bool(u["is_blocked"]),
                 "isAdmin": db.is_admin(u),
+                "limits": {
+                    "day": u["day_limit"],
+                    "week": u["week_limit"],
+                    "bonus": u["bonus_sheets"],
+                },
             }
         )
-    return {"users": items}
+    with db.tx() as con:
+        defaults = db.default_limits(con)
+    return {"users": items, "defaults": {"day": defaults[0], "week": defaults[1]}}
 
 
 class BlockBody(BaseModel):
@@ -544,6 +561,176 @@ def admin_block(uid: int, body: BlockBody, admin=Depends(admin_user)):
         if not cur.rowcount:
             fail(404, "not_found", "Пользователь не найден")
     return {"blocked": body.blocked}
+
+
+# ---- лимиты ----
+class UserLimitsBody(BaseModel):
+    day: int | None = Field(None, ge=0, le=1000)    # None — как у всех
+    week: int | None = Field(None, ge=0, le=5000)
+    bonus: int | None = Field(None, ge=0, le=10000)  # новое значение бонусных листов
+
+
+@api.put("/admin/users/{uid}/limits")
+def admin_user_limits(uid: int, body: UserLimitsBody, _=Depends(admin_user)):
+    with db.tx() as con:
+        if not con.execute("SELECT 1 FROM users WHERE id=?", (uid,)).fetchone():
+            fail(404, "not_found", "Пользователь не найден")
+        con.execute("UPDATE users SET day_limit=?, week_limit=? WHERE id=?", (body.day, body.week, uid))
+        if body.bonus is not None:
+            con.execute("UPDATE users SET bonus_sheets=? WHERE id=?", (body.bonus, uid))
+        lim = db.limits(con, uid)
+    return {"limits": lim}
+
+
+class DefaultLimitsBody(BaseModel):
+    day: int = Field(..., ge=0, le=1000)
+    week: int = Field(..., ge=0, le=5000)
+
+
+@api.put("/admin/limits")
+def admin_default_limits(body: DefaultLimitsBody, _=Depends(admin_user)):
+    with db.tx() as con:
+        db.set_setting(con, "day_limit", str(body.day))
+        db.set_setting(con, "week_limit", str(body.week))
+    return {"day": body.day, "week": body.week}
+
+
+# ---- реклама ----
+def ad_out(a, next_id: int | None) -> dict:
+    left = max(0, a["quota"] - a["printed"])
+    return {
+        "id": a["id"],
+        "name": a["name"],
+        "fileName": a["file_name"],
+        "quota": a["quota"],
+        "printed": a["printed"],
+        "left": left,
+        "active": bool(a["active"]),
+        "hasPreview": bool(a["preview"]),
+        "isNext": a["id"] == next_id,
+        "status": "finished" if left == 0 else ("active" if a["active"] else "paused"),
+    }
+
+
+@api.get("/admin/ads")
+def admin_ads(_=Depends(admin_user)):
+    with db.tx() as con:
+        rows = con.execute("SELECT * FROM ads WHERE archived=0 ORDER BY id").fetchall()
+        next_id = ads.next_ad_id(con)
+        enabled = db.ads_enabled(con)
+    return {"enabled": enabled, "dryRun": config.PRINT_DRY_RUN, "ads": [ad_out(a, next_id) for a in rows]}
+
+
+class AdsSettingsBody(BaseModel):
+    enabled: bool
+
+
+@api.put("/admin/ads/settings")
+def admin_ads_settings(body: AdsSettingsBody, _=Depends(admin_user)):
+    with db.tx() as con:
+        db.set_setting(con, "ads_enabled", "1" if body.enabled else "0")
+    return {"enabled": body.enabled}
+
+
+async def _save_artwork_upload(ad_id: int, file: UploadFile) -> tuple[str, str | None]:
+    name = Path(file.filename or "ad.png").name
+    tmp = ads.ADS_DIR / f"upload_{ad_id}_{time.time_ns()}{Path(name).suffix.lower()}"
+    ads.ADS_DIR.mkdir(parents=True, exist_ok=True)
+    data = await file.read(config.MAX_FILE_MB * 1024 * 1024 + 1)
+    if len(data) > config.MAX_FILE_MB * 1024 * 1024:
+        fail(413, "too_big", f"Макет больше {config.MAX_FILE_MB} МБ.")
+    tmp.write_bytes(data)
+    try:
+        return await asyncio.to_thread(ads.save_artwork, ad_id, tmp, name)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+@api.post("/admin/ads")
+async def admin_ad_create(
+    name: str = Form(..., min_length=1, max_length=60),
+    quota: int = Form(..., ge=1, le=1_000_000),
+    file: UploadFile = File(...),
+    _=Depends(admin_user),
+):
+    with db.tx() as con:
+        cur = con.execute(
+            "INSERT INTO ads (name, file_name, quota, created_at) VALUES (?,?,?,?)",
+            (name.strip(), Path(file.filename or "").name, quota, db.now()),
+        )
+        ad_id = cur.lastrowid
+    try:
+        pdf, preview = await _save_artwork_upload(ad_id, file)
+    except Exception:
+        with db.tx() as con:
+            con.execute("DELETE FROM ads WHERE id=?", (ad_id,))
+        raise
+    with db.tx() as con:
+        con.execute("UPDATE ads SET pdf_path=?, preview=? WHERE id=?", (pdf, preview, ad_id))
+        row = con.execute("SELECT * FROM ads WHERE id=?", (ad_id,)).fetchone()
+        return ad_out(row, ads.next_ad_id(con))
+
+
+class AdUpdateBody(BaseModel):
+    name: str | None = Field(None, min_length=1, max_length=60)
+    quota: int | None = Field(None, ge=0, le=1_000_000)
+    active: bool | None = None
+
+
+def _own_ad(con, ad_id: int):
+    row = con.execute("SELECT * FROM ads WHERE id=? AND archived=0", (ad_id,)).fetchone()
+    if not row:
+        fail(404, "not_found", "Реклама не найдена")
+    return row
+
+
+@api.patch("/admin/ads/{ad_id}")
+def admin_ad_update(ad_id: int, body: AdUpdateBody, _=Depends(admin_user)):
+    with db.tx() as con:
+        ad = _own_ad(con, ad_id)
+        if body.quota is not None and body.quota < ad["printed"]:
+            fail(400, "quota", f"Уже напечатано {ad['printed']} — лимит не может быть меньше.")
+        if body.name is not None:
+            con.execute("UPDATE ads SET name=? WHERE id=?", (body.name.strip(), ad_id))
+        if body.quota is not None:
+            con.execute("UPDATE ads SET quota=? WHERE id=?", (body.quota, ad_id))
+        if body.active is not None:
+            con.execute("UPDATE ads SET active=? WHERE id=?", (int(body.active), ad_id))
+        row = con.execute("SELECT * FROM ads WHERE id=?", (ad_id,)).fetchone()
+        return ad_out(row, ads.next_ad_id(con))
+
+
+@api.put("/admin/ads/{ad_id}/file")
+async def admin_ad_file(ad_id: int, file: UploadFile = File(...), _=Depends(admin_user)):
+    with db.tx() as con:
+        _own_ad(con, ad_id)
+    pdf, preview = await _save_artwork_upload(ad_id, file)
+    with db.tx() as con:
+        con.execute(
+            "UPDATE ads SET pdf_path=?, preview=?, file_name=? WHERE id=?",
+            (pdf, preview, Path(file.filename or "").name, ad_id),
+        )
+        row = con.execute("SELECT * FROM ads WHERE id=?", (ad_id,)).fetchone()
+        return ad_out(row, ads.next_ad_id(con))
+
+
+@api.delete("/admin/ads/{ad_id}")
+def admin_ad_delete(ad_id: int, _=Depends(admin_user)):
+    """Реклама убирается из ротации и админки; статистика заданий сохраняется."""
+    with db.tx() as con:
+        ad = _own_ad(con, ad_id)
+        con.execute("UPDATE ads SET archived=1, active=0, pdf_path=NULL, preview=NULL WHERE id=?", (ad_id,))
+    ads.delete_files(ad)
+    return {"ok": True}
+
+
+@api.get("/admin/ads/{ad_id}/preview")
+def admin_ad_preview(ad_id: int, _=Depends(admin_user)):
+    with db.tx() as con:
+        ad = _own_ad(con, ad_id)
+    if not ad["preview"] or not Path(ad["preview"]).exists():
+        fail(404, "no_preview", "Превью нет")
+    return FileResponse(ad["preview"], media_type="image/jpeg", headers={"Cache-Control": "no-store"})
 
 
 app.include_router(api)

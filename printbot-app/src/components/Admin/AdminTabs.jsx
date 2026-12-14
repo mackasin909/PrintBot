@@ -8,6 +8,7 @@ import styles from "./Admin.module.scss";
 const tabs = [
   { href: "/admin", label: "Обзор" },
   { href: "/admin/users", label: "Пользователи" },
+  { href: "/admin/ads", label: "Реклама" },
 ];
 
 export default function AdminTabs() {
