@@ -93,3 +93,25 @@ export function uploadFile(file, onProgress) {
     xhr.send(form);
   });
 }
+
+// Отправка формы с файлом (админка: макеты рекламы).
+export async function apiForm(path, form, { method = "POST" } = {}) {
+  const base = apiBase();
+  if (!initData()) throw new ApiError(401, "no_telegram", "Откройте приложение через бота в Telegram.");
+  if (!base) throw new ApiError(0, "no_api", "Не удалось найти сервер печати.");
+  let res;
+  try {
+    res = await fetch(`${base}/api${path}`, { method, headers: { Authorization: `tma ${initData()}` }, body: form });
+  } catch {
+    throw new ApiError(0, "offline", "Сервер печати недоступен. Попробуйте позже.");
+  }
+  return parse(res);
+}
+
+// Картинка с авторизацией (превью макета) -> object URL.
+export async function apiBlobUrl(path) {
+  const base = apiBase();
+  const res = await fetch(`${base}/api${path}`, { headers: { Authorization: `tma ${initData()}` } });
+  if (!res.ok) throw new ApiError(res.status, "error", "Нет превью");
+  return URL.createObjectURL(await res.blob());
+}

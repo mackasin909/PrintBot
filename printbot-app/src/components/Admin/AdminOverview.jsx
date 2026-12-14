@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 
 import { LoadState } from "@/components/ui/Bits";
 import { useApi } from "@/hooks/useApi";
 import { api } from "@/lib/api";
 
-import AdminTabs from "./AdminTabs";
+import AdminHeader from "./AdminHeader";
 import styles from "./Admin.module.scss";
 
 const periods = [
@@ -45,12 +46,7 @@ export default function AdminOverview() {
   return (
     <main className="app-screen" data-theme="dark">
       <div className="screen">
-        <header>
-          <p className={styles.eyebrow}>Админ</p>
-          <h1 className={styles.title}>{data?.point || "Точка печати"}</h1>
-        </header>
-
-        <AdminTabs />
+        <AdminHeader title={data?.point || "Точка печати"} />
 
         {!data ? (
           <LoadState dark loading={loading} error={error} onRetry={reload} />
@@ -79,6 +75,20 @@ export default function AdminOverview() {
                 </div>
               ))}
             </div>
+
+            <DefaultLimits key={`${data.defaults.day}-${data.defaults.week}`} defaults={data.defaults} onSaved={reload} />
+
+            <section className={styles.card}>
+              <div className={styles.toggleRow}>
+                <div>
+                  <h2 className={styles.cardTitle}>Реклама на обороте</h2>
+                  <p className={styles.note}>{data.adsEnabled ? "Включена, чередуется по заданиям" : "Выключена"}</p>
+                </div>
+                <Link href="/admin/ads" className={`${styles.ghost} ${styles.ghostLink}`}>
+                  Управлять
+                </Link>
+              </div>
+            </section>
 
             <section className={styles.card}>
               <div className={styles.cardHeader}>
@@ -129,5 +139,48 @@ export default function AdminOverview() {
         )}
       </div>
     </main>
+  );
+}
+
+function DefaultLimits({ defaults, onSaved }) {
+  const [day, setDay] = useState(String(defaults.day));
+  const [week, setWeek] = useState(String(defaults.week));
+  const [state, setState] = useState(null); // null | "saving" | "saved" | текст ошибки
+
+  const save = async (e) => {
+    e.preventDefault();
+    setState("saving");
+    try {
+      await api("/admin/limits", { method: "PUT", body: { day: Number(day), week: Number(week) } });
+      setState("saved");
+      onSaved();
+    } catch (err) {
+      setState(err.message);
+    }
+  };
+
+  const valid = day !== "" && week !== "" && Number(day) >= 0 && Number(week) >= 0;
+
+  return (
+    <form className={styles.card} onSubmit={save}>
+      <h2 className={styles.cardTitle}>Лимиты по умолчанию</h2>
+      <p className={styles.note}>Для всех, у кого нет личного лимита. Личные — во вкладке «Пользователи».</p>
+      <div className={styles.formRow}>
+        <label className={styles.field}>
+          <span className={styles.fieldLabel}>Листов в день</span>
+          <input className={styles.input} inputMode="numeric" value={day} onChange={(e) => setDay(e.target.value.replace(/\D/g, ""))} />
+        </label>
+        <label className={styles.field}>
+          <span className={styles.fieldLabel}>Листов в неделю</span>
+          <input className={styles.input} inputMode="numeric" value={week} onChange={(e) => setWeek(e.target.value.replace(/\D/g, ""))} />
+        </label>
+      </div>
+      {state && state !== "saving" && (
+        <p className={state === "saved" ? styles.saved : styles.actionError}>{state === "saved" ? "Сохранено" : state}</p>
+      )}
+      <button type="submit" className={styles.primary} disabled={!valid || state === "saving"}>
+        {state === "saving" ? "Сохраняем…" : "Сохранить лимиты"}
+      </button>
+    </form>
   );
 }

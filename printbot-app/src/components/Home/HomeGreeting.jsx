@@ -21,8 +21,8 @@ export default function HomeGreeting({ isAdmin = false }) {
       </div>
       <div className={styles.headerSide}>
         {isAdmin && (
-          <Link href="/admin" className={styles.adminLink}>
-            Админ
+          <Link href="/admin" className={styles.adminLink} aria-label="Перейти в режим админа">
+            Админка
           </Link>
         )}
         <Link href="/register" className={styles.avatar} aria-label="Профиль">

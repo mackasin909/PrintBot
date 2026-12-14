@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 from typing import Awaitable, Callable
 
-from . import config, db
+from . import ads, config, db
 from .convert import ConvertError, extract_pages, pages_to_text, parse_pages
 
 log = logging.getLogger("printbot.jobs")
@@ -134,15 +134,15 @@ def _credit_referral(con, uid: int) -> int | None:
 
 
 # ------------------ печать ------------------
-def _print_pdf(pdf: Path) -> None:
+def _print_pdf(pdf: Path, duplex: bool = False) -> None:
     if config.PRINT_DRY_RUN:
-        log.info("PRINT_DRY_RUN: %s не отправлен на принтер", pdf.name)
+        log.info("PRINT_DRY_RUN: %s не отправлен на принтер (%s)", pdf.name, "двусторонне" if duplex else "односторонне")
         return
     sumatra = config.find_sumatra()
     if not sumatra:
         raise RuntimeError("На ПК точки не установлен SumatraPDF")
     target = ["-print-to", config.PRINTER_NAME] if config.PRINTER_NAME else ["-print-to-default"]
-    cmd = [sumatra, *target, "-print-settings", "simplex,fit", "-silent", "-exit-when-done", str(pdf)]
+    cmd = [sumatra, *target, "-print-settings", "duplexlong,fit" if duplex else "simplex,fit", "-silent", "-exit-when-done", str(pdf)]
     result = subprocess.run(cmd, capture_output=True, timeout=300)
     if result.returncode != 0:
         raise RuntimeError(f"SumatraPDF вернул код {result.returncode}")
@@ -162,14 +162,17 @@ def _take_next():
 async def _run_one(job) -> None:
     with db.tx() as con:
         f = con.execute("SELECT path FROM files WHERE id=?", (job["file_id"],)).fetchone()
+        # Реклама на оборот — только в бесплатном режиме и когда она включена в админке.
+        used = ads.plan(con, job["sheets"]) if job["mode"] == "free" and db.ads_enabled(con) else None
     src = Path(f["path"]) if f and f["path"] else None
     out = config.UPLOADS / f"job_{job['id']}.pdf"
     try:
         if not src or not src.exists():
             raise RuntimeError("Файл пропал с диска")
         pages = [int(x) for part in job["pages"].split(",") for x in _expand(part)]
-        await asyncio.to_thread(extract_pages, src, pages, job["copies"], out)
-        await asyncio.to_thread(_print_pdf, out)
+        backs = ads.backs_for(used, job["sheets"]) if used is not None else None
+        await asyncio.to_thread(extract_pages, src, pages, job["copies"], out, backs)
+        await asyncio.to_thread(_print_pdf, out, backs is not None)
     except Exception as e:
         log.warning("Задание %s не напечатано: %s", job["id"], e)
         with db.tx() as con:
@@ -182,6 +185,8 @@ async def _run_one(job) -> None:
 
     with db.tx() as con:
         con.execute("UPDATE jobs SET status='done', finished_at=? WHERE id=?", (db.now(), job["id"]))
+        if used:
+            ads.commit(con, job["id"], used)
         _delete_file(con, job["file_id"])
         referrer = _credit_referral(con, job["user_id"])
         friend = con.execute("SELECT first_name FROM users WHERE id=?", (job["user_id"],)).fetchone()

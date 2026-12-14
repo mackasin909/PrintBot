@@ -59,6 +59,28 @@ CREATE TABLE IF NOT EXISTS jobs (
 CREATE INDEX IF NOT EXISTS idx_jobs_user ON jobs(user_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_jobs_status ON jobs(status, created_at);
 
+-- Реклама на обороте. quota — сколько листов оплатил рекламодатель, printed — сколько уже напечатано.
+CREATE TABLE IF NOT EXISTS ads (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    name        TEXT NOT NULL,
+    file_name   TEXT,                      -- исходное имя файла макета
+    pdf_path    TEXT,                      -- одна страница A4 для оборота
+    preview     TEXT,                      -- JPEG-превью для админки (если макет — картинка)
+    quota       INTEGER NOT NULL,
+    printed     INTEGER NOT NULL DEFAULT 0,
+    active      INTEGER NOT NULL DEFAULT 1,
+    archived    INTEGER NOT NULL DEFAULT 0,
+    created_at  INTEGER NOT NULL
+);
+
+-- Какая реклама и на скольких листах ушла с каждым заданием.
+CREATE TABLE IF NOT EXISTS job_ads (
+    job_id  INTEGER NOT NULL REFERENCES jobs(id),
+    ad_id   INTEGER NOT NULL REFERENCES ads(id),
+    sheets  INTEGER NOT NULL,
+    PRIMARY KEY (job_id, ad_id)
+);
+
 CREATE TABLE IF NOT EXISTS settings (
     key   TEXT PRIMARY KEY,
     value TEXT
@@ -70,6 +92,8 @@ MIGRATIONS = {
     "users": {
         "referral_rewarded": "INTEGER NOT NULL DEFAULT 0",  # бонус за этого друга уже начислен
         "last_seen_at": "INTEGER",
+        "day_limit": "INTEGER",   # личный лимит в день (NULL — как у всех)
+        "week_limit": "INTEGER",  # личный лимит в неделю (NULL — как у всех)
     },
 }
 
@@ -175,18 +199,39 @@ def _free_used_since(con, uid: int, since: datetime) -> int:
     return row["s"]
 
 
+def default_limits(con) -> tuple[int, int]:
+    """Лимиты для всех: из админки, иначе из .env."""
+    day = get_setting(con, "day_limit")
+    week = get_setting(con, "week_limit")
+    return (int(day) if day else config.DAY_LIMIT, int(week) if week else config.WEEK_LIMIT)
+
+
+def user_limits(con, uid: int) -> tuple[int, int, bool]:
+    """(в день, в неделю, личные ли) с учётом личных лимитов пользователя."""
+    day, week = default_limits(con)
+    row = con.execute("SELECT day_limit, week_limit FROM users WHERE id=?", (uid,)).fetchone()
+    custom = row["day_limit"] is not None or row["week_limit"] is not None
+    if row["day_limit"] is not None:
+        day = row["day_limit"]
+    if row["week_limit"] is not None:
+        week = row["week_limit"]
+    return day, week, custom
+
+
 def limits(con, uid: int) -> dict:
+    day_total, week_total, custom = user_limits(con, uid)
     used_day = _free_used_since(con, uid, day_start())
     used_week = _free_used_since(con, uid, week_start())
-    day_left = max(0, config.DAY_LIMIT - used_day)
-    week_left = max(0, config.WEEK_LIMIT - used_week)
+    day_left = max(0, day_total - used_day)
+    week_left = max(0, week_total - used_week)
     bonus = con.execute("SELECT bonus_sheets FROM users WHERE id=?", (uid,)).fetchone()["bonus_sheets"]
     free_now = min(day_left, week_left)
     return {
-        "today": {"left": free_now, "total": config.DAY_LIMIT, "used": used_day},
-        "week": {"left": week_left, "total": config.WEEK_LIMIT, "used": used_week},
+        "today": {"left": free_now, "total": day_total, "used": used_day},
+        "week": {"left": week_left, "total": week_total, "used": used_week},
         "bonus": bonus,
         "available": free_now + bonus,
+        "custom": custom,
     }
 
 
@@ -222,3 +267,8 @@ def set_setting(con, key: str, value: str) -> None:
 
 def is_paused(con) -> bool:
     return get_setting(con, "paused", "0") == "1"
+
+
+def ads_enabled(con) -> bool:
+    """Печать рекламы на обороте. Нужен принтер с автоматической двусторонней печатью."""
+    return get_setting(con, "ads_enabled", "0") == "1"
