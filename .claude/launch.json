@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "printbot-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "printbot-app", "run", "dev"],
+      "port": 3000
+    }
+  ]
+}
