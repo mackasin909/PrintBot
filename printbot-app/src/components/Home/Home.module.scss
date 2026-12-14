@@ -263,10 +263,12 @@
   align-items: center;
   gap: $space-4;
   padding: $space-4 $space-6;
+  color: inherit;
+  text-decoration: none;
+}
 
-  & + & {
-    border-top: 1px solid $color-separator;
-  }
+.fileList li + li {
+  border-top: 1px solid $color-separator;
 }
 
 .fileIcon {
@@ -304,4 +306,58 @@
   .uploadTitle {
     font-size: 17px;
   }
+}
+
+// =====================================
+// REAL DATA STATES
+// =====================================
+
+.offlineBadge {
+  flex-shrink: 0;
+  padding: 4px $space-3;
+  border-radius: $radius-pill;
+  background: $color-warning-soft;
+  color: $color-warning-text;
+  @include text("footnote");
+  font-weight: 600;
+}
+
+.limitBonus {
+  margin-left: $space-2;
+  font-style: normal;
+  @include text("footnote");
+  font-weight: 600;
+  color: $color-success;
+}
+
+.blocked {
+  @include text("subhead");
+  padding: $space-4 $space-5;
+  border-radius: $radius-lg;
+  background: $color-danger-soft;
+  color: $color-danger;
+}
+
+.empty {
+  padding: $space-6 $space-5;
+  @include text("subhead");
+  color: $color-label-secondary;
+  text-align: center;
+}
+
+.adminLink {
+  padding: 6px $space-4;
+  border-radius: $radius-pill;
+  background: $dark-bg;
+  color: $dark-label;
+  @include text("footnote");
+  font-weight: 600;
+  text-decoration: none;
+  @include pressable;
+}
+
+.headerSide {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
 }

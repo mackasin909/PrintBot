@@ -8,7 +8,7 @@ import { useTelegramUser } from "@/hooks/useTelegramUser";
 
 import styles from "./Home.module.scss";
 
-export default function HomeGreeting() {
+export default function HomeGreeting({ isAdmin = false }) {
   const user = useTelegramUser();
   const [photoFailed, setPhotoFailed] = useState(false);
   const showPhoto = user?.photoUrl && !photoFailed;
@@ -19,7 +19,13 @@ export default function HomeGreeting() {
         <p className={styles.eyebrow}>Бесплатная печать для студентов</p>
         <h1 className={styles.title}>{user?.firstName ? `Привет, ${user.firstName}` : "Привет!"}</h1>
       </div>
-      <Link href="/register" className={styles.avatar} aria-label="Профиль">
+      <div className={styles.headerSide}>
+        {isAdmin && (
+          <Link href="/admin" className={styles.adminLink}>
+            Админ
+          </Link>
+        )}
+        <Link href="/register" className={styles.avatar} aria-label="Профиль">
         {showPhoto ? (
           // eslint-disable-next-line @next/next/no-img-element -- аватар с t.me, оптимизация не нужна
           <img src={user.photoUrl} alt="" className={styles.avatarPhoto} onError={() => setPhotoFailed(true)} />
@@ -28,7 +34,8 @@ export default function HomeGreeting() {
         ) : (
           <UserIcon size={22} />
         )}
-      </Link>
+        </Link>
+      </div>
     </header>
   );
 }

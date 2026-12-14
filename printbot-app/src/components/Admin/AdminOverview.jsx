@@ -2,110 +2,131 @@
 
 import { useState } from "react";
 
-import { Progress } from "@/components/ui/Bits";
-import { adminErrors, adminStats, adPackages, printPoint } from "@/data/mock";
+import { LoadState } from "@/components/ui/Bits";
+import { useApi } from "@/hooks/useApi";
+import { api } from "@/lib/api";
 
 import AdminTabs from "./AdminTabs";
 import styles from "./Admin.module.scss";
 
-const periods = ["Сегодня", "Неделя", "Месяц"];
+const periods = [
+  { id: "today", label: "Сегодня" },
+  { id: "week", label: "Неделя" },
+  { id: "month", label: "Месяц" },
+];
 
 export default function AdminOverview() {
-  const [period, setPeriod] = useState(periods[0]);
-  const [paused, setPaused] = useState(false);
+  const [period, setPeriod] = useState("today");
+  const { data, error, loading, reload, setData } = useApi(`/admin/overview?period=${period}`, { refreshMs: 15000 });
+  const [toggling, setToggling] = useState(false);
+  const [actionError, setActionError] = useState(null);
+
+  const togglePause = async () => {
+    setToggling(true);
+    setActionError(null);
+    try {
+      const res = await api("/admin/pause", { method: "POST", body: { paused: !data.printer.paused } });
+      setData((d) => ({ ...d, printer: { ...d.printer, paused: res.paused } }));
+    } catch (e) {
+      setActionError(e.message);
+    }
+    setToggling(false);
+  };
+
+  const printer = data?.printer;
+  const badge = !printer
+    ? null
+    : printer.paused
+      ? { cls: styles.badgePaused, text: "Пауза" }
+      : printer.online
+        ? { cls: styles.badgeOnline, text: "Онлайн" }
+        : { cls: styles.badgePaused, text: "Офлайн" };
 
   return (
     <main className="app-screen" data-theme="dark">
       <div className="screen">
         <header>
           <p className={styles.eyebrow}>Админ</p>
-          <h1 className={styles.title}>{printPoint.name}</h1>
+          <h1 className={styles.title}>{data?.point || "Точка печати"}</h1>
         </header>
 
         <AdminTabs />
 
-        <div className={styles.chips} role="tablist">
-          {periods.map((p) => (
-            <button
-              key={p}
-              type="button"
-              role="tab"
-              aria-selected={period === p}
-              className={`${styles.chip} ${period === p ? styles.chipOn : ""}`}
-              onClick={() => setPeriod(p)}
-            >
-              {p}
-            </button>
-          ))}
-        </div>
-
-        <div className="grid grid--2">
-          {adminStats.map((s) => (
-            <div key={s.label} className={styles.stat}>
-              <span className={styles.statLabel}>{s.label}</span>
-              <span className={styles.statValue}>{s.value}</span>
+        {!data ? (
+          <LoadState dark loading={loading} error={error} onRetry={reload} />
+        ) : (
+          <>
+            <div className={styles.chips} role="tablist">
+              {periods.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={period === p.id}
+                  className={`${styles.chip} ${period === p.id ? styles.chipOn : ""}`}
+                  onClick={() => setPeriod(p.id)}
+                >
+                  {p.label}
+                </button>
+              ))}
             </div>
-          ))}
-        </div>
 
-        <section className={styles.card}>
-          <div className={styles.cardHeader}>
-            <h2 className={styles.cardTitle}>Состояние принтера</h2>
-            <span className={paused ? styles.badgePaused : styles.badgeOnline}>{paused ? "Пауза" : "Онлайн"}</span>
-          </div>
-
-          <div className={styles.meter}>
-            <div className={styles.meterHead}>
-              <span>Бумага</span>
-              <b>≈ 360 листов · 72%</b>
+            <div className="grid grid--2">
+              {data.stats.map((s) => (
+                <div key={s.label} className={styles.stat}>
+                  <span className={styles.statLabel}>{s.label}</span>
+                  <span className={styles.statValue}>{s.value}</span>
+                </div>
+              ))}
             </div>
-            <Progress value={72} color="#22C55E" trackColor="#334155" height={8} />
-          </div>
 
-          <div className={styles.meter}>
-            <div className={styles.meterHead}>
-              <span>Тонер</span>
-              <b className={styles.warn}>≈ 1 700 стр. · 34%</b>
-            </div>
-            <Progress value={34} color="#F59E0B" trackColor="#334155" height={8} />
-          </div>
-
-          <div className={styles.errors}>
-            <p className={styles.errorsTitle}>Ошибки сегодня</p>
-            {adminErrors.map((e) => (
-              <div key={e.time} className={styles.errorRow}>
-                <span className={styles.errorTime}>{e.time}</span>
-                <span className={styles.errorText}>{e.text}</span>
-                <span className={styles.errorStatus}>{e.status}</span>
+            <section className={styles.card}>
+              <div className={styles.cardHeader}>
+                <h2 className={styles.cardTitle}>Состояние принтера</h2>
+                <span className={badge.cls}>{badge.text}</span>
               </div>
-            ))}
-          </div>
 
-          <div className="grid grid--2">
-            <button type="button" className={styles.outlineDanger} onClick={() => setPaused((p) => !p)}>
-              {paused ? "Включить точку" : "Пауза точки"}
-            </button>
-            <button type="button" className={styles.primary}>
-              Бумагу доложили
-            </button>
-          </div>
-        </section>
+              <dl className={styles.facts}>
+                <div>
+                  <dt>Принтер</dt>
+                  <dd>{printer.printerName}</dd>
+                </div>
+                <div>
+                  <dt>В очереди</dt>
+                  <dd>{printer.queue}</dd>
+                </div>
+                <div>
+                  <dt>Режим</dt>
+                  <dd className={printer.dryRun ? styles.warn : ""}>
+                    {printer.dryRun ? "Тест: без печати" : "Печать по кнопке, без QR"}
+                  </dd>
+                </div>
+              </dl>
 
-        <section className={styles.card}>
-          <h2 className={styles.cardTitle}>Рекламные пакеты</h2>
-          {adPackages.map((ad) => (
-            <div key={ad.name} className={styles.meter}>
-              <div className={styles.meterHead}>
-                <span>{ad.name}</span>
-                <span className={styles.muted}>
-                  {ad.used.toLocaleString("ru-RU")} / {ad.total.toLocaleString("ru-RU")}
-                </span>
+              <div className={styles.errors}>
+                <p className={styles.errorsTitle}>Ошибки печати</p>
+                {data.errors.length === 0 && <p className={styles.muted}>Ошибок нет</p>}
+                {data.errors.map((e, i) => (
+                  <div key={`${e.time}-${i}`} className={styles.errorRow}>
+                    <span className={styles.errorTime}>{e.time}</span>
+                    <span className={styles.errorText}>{e.text}</span>
+                  </div>
+                ))}
               </div>
-              <Progress value={ad.used} max={ad.total} color="#60A5FA" trackColor="#334155" height={8} />
-            </div>
-          ))}
-          <p className={styles.note}>Отчёт рекламодателям уходит по понедельникам</p>
-        </section>
+
+              {actionError && <p className={styles.actionError}>{actionError}</p>}
+
+              <button
+                type="button"
+                className={printer.paused ? styles.primary : styles.outlineDanger}
+                onClick={togglePause}
+                disabled={toggling}
+              >
+                {printer.paused ? "Включить точку" : "Пауза точки"}
+              </button>
+            </section>
+          </>
+        )}
       </div>
     </main>
   );

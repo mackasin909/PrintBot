@@ -98,3 +98,20 @@
 .upload {
   @include button-primary;
 }
+
+.warn {
+  color: $color-warning-text;
+}
+
+.stateOff {
+  color: $color-warning-text;
+
+  .dot {
+    background: $color-warning;
+    box-shadow: 0 0 0 4px $color-warning-soft;
+  }
+}
+
+.tileWide {
+  grid-column: 1 / -1;
+}
