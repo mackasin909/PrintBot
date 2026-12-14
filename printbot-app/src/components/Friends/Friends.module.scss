@@ -154,3 +154,9 @@
   color: $color-label-tertiary;
   white-space: nowrap;
 }
+
+.emptyList {
+  @include text("subhead");
+  color: $color-label-secondary;
+  padding: $space-2 $space-6 $space-6;
+}

@@ -1,13 +1,29 @@
+"use client";
+
 import Link from "next/link";
 
 import PageHeader from "@/components/ui/PageHeader";
-import { Progress } from "@/components/ui/Bits";
-import { limits } from "@/data/mock";
+import { LoadState, Progress } from "@/components/ui/Bits";
+import { PAID_PRINTING } from "@/config/features";
+import { useApi } from "@/hooks/useApi";
 
 import styles from "./Limits.module.scss";
 
 export default function Limits() {
-  const { today, week, bonus, chart } = limits;
+  const { data, error, loading, reload } = useApi("/limits");
+
+  if (!data) {
+    return (
+      <main className="app-screen">
+        <div className="screen">
+          <PageHeader title="Мои лимиты" />
+          <LoadState loading={loading} error={error} onRetry={reload} />
+        </div>
+      </main>
+    );
+  }
+
+  const { today, week, bonus, chart, rules } = data;
   const max = Math.max(...chart.map((d) => d.value), 1);
 
   return (
@@ -24,7 +40,11 @@ export default function Limits() {
               </p>
             </div>
             <Progress value={today.left} max={today.total} height={10} />
-            <p className={styles.note}>Обновится сегодня в 00:00</p>
+            <p className={styles.note}>
+              {week.left < today.total && week.left === today.left
+                ? "Упирается в недельный лимит · обновится в понедельник"
+                : "Обновится в 00:00"}
+            </p>
           </div>
 
           <div className={styles.divider} />
@@ -71,9 +91,15 @@ export default function Limits() {
         <section className={`card ${styles.card}`}>
           <h2 className={styles.cardTitle}>Как работают лимиты</h2>
           <ul className={styles.rules}>
-            <li>Бесплатно: 20 листов в день и 100 в неделю.</li>
-            <li>Платная печать без рекламы в лимит не входит.</li>
-            <li>Файл до 20 МБ и до 100 страниц.</li>
+            <li>
+              Бесплатно: {rules.day} листов в день и {rules.week} в неделю.
+            </li>
+            <li>Бонусные листы за друзей тратятся, когда дневной лимит закончился, и не сгорают.</li>
+            {PAID_PRINTING && <li>Платная печать без рекламы в лимит не входит.</li>}
+            <li>Если печать сорвалась, листы возвращаются автоматически.</li>
+            <li>
+              Файл до {rules.maxMb} МБ и до {rules.maxPages} страниц.
+            </li>
           </ul>
         </section>
       </div>

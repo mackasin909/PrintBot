@@ -329,3 +329,52 @@
   color: $dark-label-secondary;
   @include text("callout");
 }
+
+// =====================================
+// REAL DATA
+// =====================================
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: $space-4;
+  }
+
+  dt {
+    @include text("subhead");
+    color: $dark-label-secondary;
+  }
+
+  dd {
+    @include text("subhead");
+    font-weight: 600;
+    color: $dark-label;
+    text-align: right;
+  }
+}
+
+.actionError {
+  @include text("footnote");
+  color: $dark-danger;
+}
+
+.adminTag {
+  margin-left: $space-2;
+  padding: 1px 6px;
+  border-radius: $radius-pill;
+  background: $dark-surface-2;
+  color: $dark-info;
+  @include text("caption-2");
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.primary:disabled,
+.outlineDanger:disabled {
+  opacity: 0.6;
+}

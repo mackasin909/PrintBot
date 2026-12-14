@@ -3,8 +3,10 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { CheckIcon, PhoneIcon, PrinterIcon } from "@/components/ui/Icons";
+import { CheckIcon, PrinterIcon } from "@/components/ui/Icons";
+import { useApi } from "@/hooks/useApi";
 import { useTelegramUser } from "@/hooks/useTelegramUser";
+import { api } from "@/lib/api";
 
 import styles from "./Register.module.scss";
 
@@ -14,22 +16,28 @@ const courses = ["1 курс", "2 курс", "3 курс", "4 курс", "Маг
 export default function Register() {
   const router = useRouter();
   const tgUser = useTelegramUser();
-  // Пока пользователь не начал печатать, подставляем имя из Telegram.
-  const [typedName, setName] = useState(null);
-  const name = typedName ?? tgUser?.fullName ?? "";
+  const me = useApi("/me");
   const [agree, setAgree] = useState(true);
-  const [phoneShared, setPhoneShared] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(null);
 
-  const sharePhone = () => {
-    const tg = window.Telegram?.WebApp;
-    if (tg?.requestContact) {
-      tg.requestContact((ok) => ok && setPhoneShared(true));
-    } else {
-      setPhoneShared(true);
+  const name = me.data?.user.fullName || tgUser?.fullName || "";
+  const canSubmit = agree && !saving;
+
+  const save = async (form) => {
+    setSaving(true);
+    setError(null);
+    try {
+      await api("/me/profile", {
+        method: "PUT",
+        body: { university: form.get("university"), course: form.get("course") },
+      });
+      router.push("/");
+    } catch (e) {
+      setError(e.message);
+      setSaving(false);
     }
   };
-
-  const canSubmit = name.trim().length > 1 && agree;
 
   return (
     <main className="app-screen">
@@ -37,7 +45,7 @@ export default function Register() {
         className="screen"
         onSubmit={(e) => {
           e.preventDefault();
-          if (canSubmit) router.push("/");
+          if (canSubmit) save(new FormData(e.currentTarget));
         }}
       >
         <header className={styles.hero}>
@@ -53,19 +61,19 @@ export default function Register() {
         <section className={`card ${styles.form}`}>
           <label className={styles.field}>
             <span className={styles.label}>Имя и фамилия</span>
-            <input
-              className={styles.input}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Как вас зовут"
-              autoComplete="name"
-            />
+            <input className={styles.input} value={name} readOnly placeholder="Имя из Telegram" />
+            <span className={styles.hint}>Берём из профиля Telegram</span>
           </label>
 
           <div className={styles.twoCols}>
             <label className={styles.field}>
               <span className={styles.label}>Университет</span>
-              <select className={`${styles.input} ${styles.select}`} defaultValue={universities[0]}>
+              <select
+                key={me.data?.user.university || "u"}
+                name="university"
+                className={`${styles.input} ${styles.select}`}
+                defaultValue={me.data?.user.university || universities[0]}
+              >
                 {universities.map((u) => (
                   <option key={u}>{u}</option>
                 ))}
@@ -73,27 +81,17 @@ export default function Register() {
             </label>
             <label className={styles.field}>
               <span className={styles.label}>Курс</span>
-              <select className={`${styles.input} ${styles.select}`} defaultValue={courses[0]}>
+              <select
+                key={me.data?.user.course || "c"}
+                name="course"
+                className={`${styles.input} ${styles.select}`}
+                defaultValue={me.data?.user.course || courses[0]}
+              >
                 {courses.map((c) => (
                   <option key={c}>{c}</option>
                 ))}
               </select>
             </label>
-          </div>
-
-          <div className={styles.field}>
-            <span className={styles.label}>Номер телефона</span>
-            <button
-              type="button"
-              className={`${styles.phoneButton} ${phoneShared ? styles.phoneShared : ""}`}
-              onClick={sharePhone}
-            >
-              {phoneShared ? <CheckIcon size={20} /> : <PhoneIcon size={20} />}
-              {phoneShared ? "Номер получен" : "Поделиться номером"}
-            </button>
-            <p className={styles.hint}>
-              Один раз, через кнопку Telegram. Защищает лимиты от фейковых аккаунтов, номер никому не передаём.
-            </p>
           </div>
 
           <label className={styles.checkbox}>
@@ -107,11 +105,17 @@ export default function Register() {
           </label>
         </section>
 
+        <p className={styles.hint}>
+          Номер телефона попросим один раз — при первой бесплатной печати. Он защищает лимиты от фейковых аккаунтов.
+        </p>
+
+        {error && <p className={styles.errorText}>{error}</p>}
+
         <div className="spacer" />
 
         <div className="bottom-action">
           <button type="submit" className={styles.submit} disabled={!canSubmit}>
-            Начать печатать
+            {saving ? "Сохраняем…" : "Сохранить и печатать"}
           </button>
         </div>
       </form>

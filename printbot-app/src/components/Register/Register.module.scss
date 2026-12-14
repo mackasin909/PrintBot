@@ -141,3 +141,8 @@
 .submit {
   @include button-primary;
 }
+
+.errorText {
+  @include text("subhead");
+  color: $color-danger;
+}

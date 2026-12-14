@@ -281,3 +281,51 @@
   color: $color-label-tertiary;
   text-align: center;
 }
+
+// =====================================
+// RANGE INPUT / ERRORS
+// =====================================
+
+.rangeField {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+}
+
+.rangeLabel {
+  @include text("footnote");
+  font-weight: 600;
+  color: $color-label-secondary;
+}
+
+.rangeInput {
+  width: 100%;
+  height: 44px;
+  padding: 0 $space-5;
+  border: 1px solid #D1D5DB;
+  border-radius: $radius-md;
+  background: $color-surface;
+  @include text("body");
+  color: $color-label;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+
+  &:focus {
+    outline: none;
+    border-color: $color-accent;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  }
+}
+
+.rangeInputError,
+.rangeInputError:focus {
+  border-color: $color-danger;
+  box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.12);
+}
+
+.error {
+  padding: $space-4 $space-5;
+  border-radius: $radius-lg;
+  background: $color-danger-soft;
+  color: $color-danger;
+  @include text("subhead");
+}

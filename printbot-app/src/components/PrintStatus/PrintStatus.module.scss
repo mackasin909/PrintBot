@@ -1,0 +1,92 @@
+@use "../../styles/variables" as *;
+
+.file {
+  padding: $space-5 $space-6;
+  display: flex;
+  align-items: center;
+  gap: $space-4;
+}
+
+.fileInfo {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.fileName {
+  @include text("callout");
+  font-weight: 600;
+  color: $color-label;
+  @include truncate;
+}
+
+.fileMeta {
+  @include text("footnote");
+  color: $color-label-tertiary;
+}
+
+.statusCard {
+  padding: $space-8 $space-6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $space-3;
+  text-align: center;
+}
+
+.icon {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: $space-2;
+}
+
+.toneWait { background: $color-accent-soft; color: $color-accent; }
+.toneOk { background: $color-success-soft; color: $color-success; }
+.toneError { background: $color-danger-soft; color: $color-danger; }
+.toneMuted { background: $color-track; color: $color-label-secondary; }
+
+.pulse {
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse { animation: none; }
+}
+
+.title {
+  @include text("title-2");
+  color: $color-label;
+}
+
+.text {
+  @include text("subhead");
+  color: $color-label-secondary;
+  max-width: 300px;
+}
+
+.error {
+  @include text("footnote");
+  color: $color-danger;
+}
+
+.cancel {
+  margin-top: $space-3;
+  min-height: $touch-min;
+  padding: 0 $space-6;
+  @include text("subhead");
+  font-weight: 600;
+  color: $color-danger;
+}
+
+.primary {
+  @include button-primary;
+  text-decoration: none;
+}
