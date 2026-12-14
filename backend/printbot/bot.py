@@ -43,7 +43,8 @@ WELCOME = (
 
 
 @dp.message(CommandStart())
-async def cmd_start(message: Message, command: CommandObject):
+async def cmd_start(message: Message, command: CommandObject, bot: Bot):
+    await refresh_menu(bot, message.chat.id)
     with db.tx() as con:
         _, is_new = db.upsert_user(con, tg_user(message.from_user), db.parse_ref(command.args))
     text = WELCOME
@@ -71,7 +72,7 @@ async def cmd_myid(message: Message):
 
 
 @dp.message(F.contact)
-async def on_contact(message: Message):
+async def on_contact(message: Message, bot: Bot):
     """Номер приходит сюда, когда пользователь нажимает «Поделиться» в мини-аппе."""
     contact = message.contact
     if contact.user_id != message.from_user.id:
@@ -80,6 +81,7 @@ async def on_contact(message: Message):
     with db.tx() as con:
         db.upsert_user(con, tg_user(message.from_user))
         db.save_phone(con, message.from_user.id, contact.phone_number)
+    await refresh_menu(bot, message.chat.id)
     await message.answer("Номер сохранён. Можно печатать!", reply_markup=open_app_kb("Вернуться к печати"))
 
 
@@ -88,6 +90,7 @@ async def on_document(message: Message, bot: Bot):
     user = message.from_user
     with db.tx() as con:
         row, _ = db.upsert_user(con, tg_user(user))
+    await refresh_menu(bot, message.chat.id)
     if row["is_blocked"]:
         await message.answer("Доступ к печати ограничен. Напишите в поддержку.")
         return
@@ -135,15 +138,44 @@ async def on_document(message: Message, bot: Bot):
 
 
 @dp.message()
-async def on_other(message: Message):
+async def on_other(message: Message, bot: Bot):
+    with db.tx() as con:
+        db.upsert_user(con, tg_user(message.from_user))
+    await refresh_menu(bot, message.chat.id)
     await message.answer(WELCOME, reply_markup=open_app_kb())
+
+
+def menu_button() -> MenuButtonWebApp | None:
+    url = config.webapp_url()
+    return MenuButtonWebApp(text="Печать", web_app=WebAppInfo(url=url)) if url else None
+
+
+async def refresh_menu(bot: Bot, chat_id: int) -> None:
+    """Кнопка «Печать» для конкретного чата: общую кнопку перекрывают настройки BotFather,
+    а в ссылке должен быть текущий адрес туннеля (?api=...)."""
+    button = menu_button()
+    if not button:
+        return
+    try:
+        await bot.set_chat_menu_button(chat_id=chat_id, menu_button=button)
+    except Exception as e:
+        log.info("Не удалось обновить кнопку для %s: %s", chat_id, e)
+
+
+async def refresh_all_menus(bot: Bot) -> None:
+    """После смены адреса туннеля обновляем кнопку всем, кто уже писал боту."""
+    with db.tx() as con:
+        ids = [r["id"] for r in con.execute("SELECT id FROM users WHERE is_blocked=0")]
+    for uid in ids:
+        await refresh_menu(bot, uid)
+        await asyncio.sleep(0.05)  # не больше ~20 запросов в секунду
+    if ids:
+        log.info("Кнопка «Печать» обновлена у %s пользователей", len(ids))
 
 
 async def setup(bot: Bot) -> str:
     """Кнопка меню рядом с полем ввода открывает мини-апп. Возвращает @username бота."""
     me = await bot.get_me()
-    if config.webapp_url():
-        await bot.set_chat_menu_button(
-            menu_button=MenuButtonWebApp(text="Печать", web_app=WebAppInfo(url=config.webapp_url()))
-        )
+    if menu_button():
+        await bot.set_chat_menu_button(menu_button=menu_button())
     return me.username

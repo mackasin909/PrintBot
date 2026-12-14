@@ -27,6 +27,8 @@ async def run_bot(tg: Bot) -> None:
             api.state["bot_username"] = await bot.setup(tg)
             jobs.set_notifier(lambda uid, text: tg.send_message(uid, text))
             log.info("Бот @%s запущен", api.state["bot_username"])
+            if config.PUBLIC_API_URL:
+                asyncio.create_task(bot.refresh_all_menus(tg))
             await bot.dp.start_polling(tg, handle_signals=False)
             return
         except asyncio.CancelledError:
@@ -41,13 +43,23 @@ async def run_bot(tg: Bot) -> None:
 async def lifespan(_app):
     db.init_db()
     tasks = [asyncio.create_task(jobs.print_loop()), asyncio.create_task(jobs.cleanup_loop())]
-    tunnel_proc = None
-    if not config.PUBLIC_API_URL and config.TUNNEL == "quick":
-        url, tunnel_proc = await tunnel.start()
-        if url:
-            config.PUBLIC_API_URL = url
-    log.info("Мини-апп откроется по ссылке: %s", config.webapp_url() or "— (не задан WEBAPP_URL)")
     tg = Bot(config.BOT_TOKEN) if config.BOT_TOKEN else None
+    tunnel_task = None
+    if not config.PUBLIC_API_URL and config.TUNNEL == "quick":
+
+        async def on_tunnel(url: str) -> None:
+            config.PUBLIC_API_URL = url
+            log.info("Мини-апп откроется по ссылке: %s", config.webapp_url())
+            if tg and api.state["bot_username"]:
+                try:
+                    await bot.setup(tg)  # обновить ссылку на кнопке «Печать»
+                    await bot.refresh_all_menus(tg)
+                except Exception as e:
+                    log.warning("Не удалось обновить кнопку бота: %s", e)
+
+        tunnel_task = asyncio.create_task(tunnel.keep_trying(on_tunnel))
+    else:
+        log.info("Мини-апп откроется по ссылке: %s", config.webapp_url() or "— (не задан WEBAPP_URL)")
     if tg:
         # Бот стартует в фоне: если Telegram недоступен, API и печать всё равно работают.
         tasks.append(asyncio.create_task(run_bot(tg)))
@@ -68,8 +80,14 @@ async def lifespan(_app):
         t.cancel()
     if tg:
         await tg.session.close()
-    if tunnel_proc:
-        tunnel_proc.terminate()
+    if tunnel_task:
+        if tunnel_task.done() and not tunnel_task.cancelled() and tunnel_task.result():
+            try:
+                tunnel_task.result().terminate()
+            except ProcessLookupError:
+                pass  # Ctrl-C уже остановил cloudflared
+        else:
+            tunnel_task.cancel()
 
 
 api.app.router.lifespan_context = lifespan
