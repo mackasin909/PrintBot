@@ -19,7 +19,7 @@ const allPages = (n) => new Set(Array.from({ length: n }, (_, i) => i + 1));
 
 export default function PrintSettings({ fileId }) {
   const file = useApi(fileId ? `/files/${fileId}` : null);
-  const me = useApi("/me");
+  const me = useApi("/me", { refreshMs: 10000 }); // чтобы увидеть, что принтер выключили или включили
 
   if (!fileId) {
     return (
@@ -28,7 +28,7 @@ export default function PrintSettings({ fileId }) {
       </Shell>
     );
   }
-  if (file.loading || me.loading || file.error || me.error) {
+  if (!file.data || !me.data) {
     const error = file.error || me.error;
     return (
       <Shell>
@@ -112,7 +112,8 @@ function Form({ file, me }) {
   const fromBonus = Math.max(0, sheets - today.left);
   const overLimit = isFree && sheets > available;
   const totalPrice = isFree ? 0 : pagesToPrint * PRICE_PER_PAGE;
-  const blocked = me.user.isBlocked || me.point.paused;
+  const printerOff = !me.point.online;
+  const blocked = me.user.isBlocked || me.point.paused || printerOff;
   const disabled = selected.size === 0 || Boolean(rangeError) || overLimit || sending || blocked;
 
   const submit = async () => {
@@ -360,6 +361,8 @@ function Form({ file, me }) {
               ? "Точка на паузе — печать временно недоступна"
               : me.user.isBlocked
                 ? "Доступ к печати ограничен"
+                : printerOff
+                  ? `${me.point.statusText || "Нет связи с принтером"}. Файл сохранён, листы не списаны`
                 : isFree && !me.user.hasPhone
                   ? "При первой печати Telegram попросит номер телефона — один раз"
                   : QR_PICKUP

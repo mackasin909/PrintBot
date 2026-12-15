@@ -60,28 +60,33 @@ export default function PrintStatus({ jobId }) {
     queued: {
       icon: <PrinterIcon size={36} />,
       tone: styles.toneWait,
-      title: j.paused ? "Точка на паузе" : j.ahead ? `В очереди: перед вами ${j.ahead}` : "Отправляем на принтер…",
+      title: j.paused ? "Точка на паузе" : j.printerReady === false ? "Ждём принтер" : j.ahead ? `В очереди: перед вами ${j.ahead}` : "Отправляем на принтер…",
       text: j.paused
         ? "Задание напечатается, как только точку включат. Можно отменить — листы вернутся в лимит."
+        : j.printerReady === false
+          ? `${j.statusText}. Напечатаем, когда он заработает. Можно отменить — листы вернутся в лимит.`
         : "Подойдите к принтеру — печать начнётся автоматически.",
     },
     printing: {
       icon: <PrinterIcon size={36} />,
       tone: styles.toneWait,
       title: "Печатается",
-      text: "Принтер уже печатает ваш файл. Заберите листы из лотка.",
+      text:
+        j.printerReady === false
+          ? `${j.statusText}. Если это не исправят за минуту, печать отменится и листы вернутся в лимит.`
+          : "Принтер печатает ваш файл. Не уходите, пока не увидите «Готово».",
     },
     done: {
       icon: <CheckCircleIcon size={40} />,
       tone: styles.toneOk,
       title: "Готово!",
-      text: "Файл отправлен на принтер. Заберите листы. Сам файл уже удалён с сервера.",
+      text: "Заберите листы из принтера. Сам файл уже удалён с сервера.",
     },
     failed: {
       icon: <AlertIcon size={36} />,
       tone: styles.toneError,
       title: "Не напечаталось",
-      text: "Листы вернулись в ваш лимит. Попробуйте ещё раз или напишите в поддержку.",
+      text: `${j.error ? `${j.error}. ` : ""}Листы вернулись в лимит, файл остался в списке загруженных.`,
     },
     cancelled: {
       icon: <AlertIcon size={36} />,
@@ -123,8 +128,8 @@ export default function PrintStatus({ jobId }) {
 
       {FINAL.has(raw) && (
         <div className="bottom-action">
-          <Link href={raw === "cancelled" ? "/upload" : "/"} className={styles.primary}>
-            {raw === "cancelled" ? "К файлам" : "На главную"}
+          <Link href={raw === "done" ? "/" : "/upload"} className={styles.primary}>
+            {raw === "done" ? "На главную" : "К файлам"}
           </Link>
         </div>
       )}

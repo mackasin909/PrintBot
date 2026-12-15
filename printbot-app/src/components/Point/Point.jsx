@@ -29,11 +29,11 @@ export default function Point() {
     );
   }
 
-  const state = p.paused ? "На паузе" : p.online ? "Работает" : "Нет связи";
+  const state = p.paused ? "На паузе" : p.online ? "Работает" : "Не печатает";
   const warning = p.paused
     ? { title: "Точка временно не работает", text: "Админ поставил точку на паузу. Файлы можно загрузить, напечатать — чуть позже." }
     : !p.online
-      ? { title: "Нет связи с принтером", text: "Компьютер у принтера не отвечает. Задания подождут в очереди." }
+      ? { title: p.statusText || "Нет связи с принтером", text: "Печать сейчас недоступна, листы не списываются. Статус обновится сам." }
       : p.lastError
         ? { title: "Сегодня была ошибка печати", text: `${p.lastError}. Листы за неудачные задания вернулись в лимит.` }
         : null;
@@ -58,12 +58,12 @@ export default function Point() {
           <div className={`card ${styles.tile}`}>
             <span className={styles.tileLabel}>Очередь</span>
             <span className={styles.tileValue}>{p.queue ? peopleWord(p.queue) : "Пусто"}</span>
-            <span className={styles.tileNote}>{p.queue ? `Ожидание ≈ ${p.waitMinutes} мин.` : "Печать начнётся сразу"}</span>
+            <span className={styles.tileNote}>{!p.online ? "Печать не идёт" : p.queue ? `Ожидание ≈ ${p.waitMinutes} мин.` : "Печать начнётся сразу"}</span>
           </div>
           <div className={`card ${styles.tile}`}>
             <span className={styles.tileLabel}>Принтер</span>
             <span className={`${styles.tileValue} ${p.online && !p.paused ? styles.ok : styles.warn}`}>
-              {p.paused ? "Пауза" : p.online ? "Без ошибок" : "Офлайн"}
+              {p.paused ? "Пауза" : p.printerReady ? "Без ошибок" : "Не готов"}
             </span>
             <span className={styles.tileNote}>{p.dryRun ? "Тестовый режим, без печати" : "Чёрно-белая, одна сторона"}</span>
           </div>

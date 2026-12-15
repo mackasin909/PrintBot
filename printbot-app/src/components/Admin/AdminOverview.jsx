@@ -41,7 +41,7 @@ export default function AdminOverview() {
       ? { cls: styles.badgePaused, text: "Пауза" }
       : printer.online
         ? { cls: styles.badgeOnline, text: "Онлайн" }
-        : { cls: styles.badgePaused, text: "Офлайн" };
+        : { cls: styles.badgePaused, text: "Не печатает" };
 
   return (
     <main className="app-screen" data-theme="dark">
@@ -100,6 +100,10 @@ export default function AdminOverview() {
                 <div>
                   <dt>Принтер</dt>
                   <dd>{printer.printerName}</dd>
+                </div>
+                <div>
+                  <dt>Состояние</dt>
+                  <dd className={printer.online ? "" : styles.warn}>{printer.statusText}</dd>
                 </div>
                 <div>
                   <dt>В очереди</dt>

@@ -33,7 +33,7 @@ winget install --id TheDocumentFoundation.LibreOffice -e
 - `WEBAPP_URL`: адрес мини-аппа на Vercel;
 - `ADMIN_USERNAMES=mackasin919`: кто видит админку (через запятую, без @);
 - `PRINT_DRY_RUN=0`: печатать по-настоящему (`1` — только отмечать задания, без бумаги);
-- `PRINTER_NAME`: пусто — принтер Windows по умолчанию (сейчас это HP LaserJet P1005).
+- `PRINTER_NAME=HP LaserJet P1005`: имя принтера. Не оставляйте пустым: Windows сама меняет принтер по умолчанию на последний использованный.
 
 ## 3. Запустить
 
@@ -70,6 +70,8 @@ cd backend; .\.venv\Scripts\activate; pip install -r requirements.txt; python ma
 - Друг пришёл по ссылке `t.me/<бот>?start=ref_<id>` и напечатал первый файл:
   пригласившему +`REFERRER_BONUS` (10), другу +`INVITEE_BONUS` (5) бонусных листов.
   Бонусные листы тратятся после дневного лимита.
+- «Готово» — только когда Windows отдала задание принтеру целиком. Принтер выключен — печать не принимается,
+  выключился посреди печати — через минуту задание снимается.
 - Печать сорвалась или отменена — листы возвращаются.
 - Файл удаляется сразу после печати; не напечатанный — через 24 часа.
 - Платная печать выключена: `PAID_PRINTING=0` здесь и `PAID_PRINTING = false`
@@ -85,6 +87,7 @@ printbot/db.py       база SQLite, лимиты
 printbot/auth.py     проверка подписи Telegram (initData, номер телефона)
 printbot/api.py      HTTP API для мини-аппа
 printbot/jobs.py     очередь печати, списание и возврат листов, бонусы за друзей
+printbot/printer.py  состояние принтера, печать с подтверждением
 printbot/convert.py  перевод в PDF, выбор страниц
 printbot/bot.py      Telegram-бот
 printbot/tunnel.py   Cloudflare Tunnel

@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
-from . import ads, auth, config, db
+from . import ads, auth, config, db, printer
 from . import jobs
 from .convert import ConvertError, check_extension, process_upload
 from .jobs import JobError, cancel_job, create_job
@@ -148,6 +148,7 @@ def health():
 
 @api.get("/me")
 def me(user=Depends(current_user)):
+    now = printer_state()
     uid = user["id"]
     with db.tx() as con:
         lim = db.limits(con, uid)
@@ -169,7 +170,7 @@ def me(user=Depends(current_user)):
         },
         "limits": lim,
         "recent": [job_out(j) for j in recent],
-        "point": {"name": config.POINT_NAME, "paused": paused, "queue": queue, "online": printer_online()},
+        "point": {"name": config.POINT_NAME, "paused": paused, "queue": queue, "online": now.ready, "statusText": now.text},
         "features": {"paidPrinting": config.PAID_PRINTING},
     }
 
@@ -315,6 +316,7 @@ def new_job(body: JobBody, user=Depends(current_user)):
 
 @api.get("/jobs/{job_id}")
 def get_job(job_id: int, user=Depends(current_user)):
+    now = printer_state()
     with db.tx() as con:
         j = con.execute("SELECT * FROM jobs WHERE id=? AND user_id=?", (job_id, user["id"])).fetchone()
         if not j:
@@ -323,7 +325,7 @@ def get_job(job_id: int, user=Depends(current_user)):
             "SELECT COUNT(*) c FROM jobs WHERE status IN ('queued','printing') AND id<?", (job_id,)
         ).fetchone()["c"]
         paused = db.is_paused(con)
-    return {**job_out(j), "rawStatus": j["status"], "ahead": ahead, "paused": paused, "error": j["error"]}
+    return {**job_out(j), "rawStatus": j["status"], "ahead": ahead, "paused": paused, "error": j["error"], "printerReady": now.ready, "statusText": now.text}
 
 
 @api.post("/jobs/{job_id}/cancel")
@@ -374,13 +376,16 @@ def friends(user=Depends(current_user)):
 
 
 # ------------------ точка ------------------
-def printer_online() -> bool:
-    """Очередь печати жива, если отметилась за последнюю минуту."""
-    return time.time() - jobs.heartbeat["at"] < 60
+def printer_state() -> printer.State:
+    """Состояние принтера прямо сейчас. Ещё проверяем, что жива сама очередь печати."""
+    if time.time() - jobs.heartbeat["at"] > 60:
+        return printer.State(False, "worker", "Программа печати не отвечает")
+    return printer.state()
 
 
 @api.get("/point")
 def point(user=Depends(current_user)):
+    now = printer_state()
     since = int(db.day_start().timestamp())
     with db.tx() as con:
         queue = con.execute("SELECT COUNT(*) c FROM jobs WHERE status IN ('queued','printing')").fetchone()["c"]
@@ -397,7 +402,9 @@ def point(user=Depends(current_user)):
         "name": config.POINT_NAME,
         "location": config.POINT_LOCATION,
         "hours": config.POINT_HOURS,
-        "online": printer_online() and not paused,
+        "online": now.ready and not paused,
+        "printerReady": now.ready,
+        "statusText": now.text,
         "paused": paused,
         "queue": queue,
         "waitMinutes": max(1, queue) if queue else 0,
@@ -413,6 +420,7 @@ PERIODS = {"today": 0, "week": 6, "month": 29}
 
 @api.get("/admin/overview")
 def admin_overview(period: str = "today", _=Depends(admin_user)):
+    now = printer_state()
     days = PERIODS.get(period, 0)
     since = int((db.day_start() - timedelta(days=days)).timestamp())
     with db.tx() as con:
@@ -448,11 +456,12 @@ def admin_overview(period: str = "today", _=Depends(admin_user)):
             {"label": "Листов с рекламой", "value": ad_sheets if ads_on or ad_sheets else "выкл."},
         ],
         "printer": {
-            "online": printer_online(),
+            "online": now.ready,
+            "statusText": now.text,
             "paused": paused,
             "queue": queue,
             "dryRun": config.PRINT_DRY_RUN,
-            "printerName": config.PRINTER_NAME or "принтер Windows по умолчанию",
+            "printerName": config.PRINTER_NAME or printer.printer_name() or "не выбран",
         },
         "errors": [
             {

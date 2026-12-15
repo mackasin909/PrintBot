@@ -12,12 +12,12 @@ import styles from "./Home.module.scss";
 
 function pointText(point) {
   if (point.paused) return "На паузе · печать временно недоступна";
-  if (!point.online) return "Нет связи с принтером";
+  if (!point.online) return point.statusText || "Нет связи с принтером";
   return point.queue ? `Работает · в очереди ${point.queue}` : "Работает · очереди нет";
 }
 
 export default function Home() {
-  const { data, error, loading, reload } = useApi("/me", { refreshMs: 30000 });
+  const { data, error, loading, reload } = useApi("/me", { refreshMs: 10000 });
   const today = data?.limits.today;
   const week = data?.limits.week;
   const bonus = data?.limits.bonus ?? 0;
@@ -43,7 +43,7 @@ export default function Home() {
               </span>
               {point && (
                 <span className={pointOk ? styles.onlineBadge : styles.offlineBadge}>
-                  {pointOk ? "Онлайн" : point.paused ? "Пауза" : "Офлайн"}
+                  {pointOk ? "Онлайн" : point.paused ? "Пауза" : "Не печатает"}
                 </span>
               )}
             </Link>

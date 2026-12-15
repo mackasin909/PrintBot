@@ -2,12 +2,11 @@
 
 import asyncio
 import logging
-import subprocess
 import time
 from pathlib import Path
 from typing import Awaitable, Callable
 
-from . import ads, config, db
+from . import ads, config, db, printer
 from .convert import ConvertError, extract_pages, pages_to_text, parse_pages
 
 log = logging.getLogger("printbot.jobs")
@@ -48,6 +47,9 @@ def create_job(uid: int, file_id: int, pages: list[int], copies: int, mode: str 
         raise JobError("paid_disabled", "Платная печать пока недоступна.")
     if not 1 <= copies <= config.MAX_COPIES:
         raise JobError("bad_copies", f"Можно от 1 до {config.MAX_COPIES} копий.")
+    ready = printer.state()
+    if not ready.ready:
+        raise JobError("printer", f"{ready.text}. Листы не списаны, попробуйте позже.", 503)
 
     with db.tx() as con:
         con.execute("BEGIN IMMEDIATE")  # два нажатия подряд не спишут лимит дважды
@@ -134,20 +136,6 @@ def _credit_referral(con, uid: int) -> int | None:
 
 
 # ------------------ печать ------------------
-def _print_pdf(pdf: Path, duplex: bool = False) -> None:
-    if config.PRINT_DRY_RUN:
-        log.info("PRINT_DRY_RUN: %s не отправлен на принтер (%s)", pdf.name, "двусторонне" if duplex else "односторонне")
-        return
-    sumatra = config.find_sumatra()
-    if not sumatra:
-        raise RuntimeError("На ПК точки не установлен SumatraPDF")
-    target = ["-print-to", config.PRINTER_NAME] if config.PRINTER_NAME else ["-print-to-default"]
-    cmd = [sumatra, *target, "-print-settings", "duplexlong,fit" if duplex else "simplex,fit", "-silent", "-exit-when-done", str(pdf)]
-    result = subprocess.run(cmd, capture_output=True, timeout=300)
-    if result.returncode != 0:
-        raise RuntimeError(f"SumatraPDF вернул код {result.returncode}")
-
-
 def _take_next():
     with db.tx() as con:
         con.execute("BEGIN IMMEDIATE")
@@ -172,13 +160,17 @@ async def _run_one(job) -> None:
         pages = [int(x) for part in job["pages"].split(",") for x in _expand(part)]
         backs = ads.backs_for(used, job["sheets"]) if used is not None else None
         await asyncio.to_thread(extract_pages, src, pages, job["copies"], out, backs)
-        await asyncio.to_thread(_print_pdf, out, backs is not None)
+        await asyncio.to_thread(printer.print_pdf, out, job["sheets"], backs is not None, beat)
     except Exception as e:
         log.warning("Задание %s не напечатано: %s", job["id"], e)
         with db.tx() as con:
             _refund(con, job, "failed", str(e))
             con.execute("UPDATE files SET status='ready' WHERE id=?", (job["file_id"],))
-        await notify(job["user_id"], f"«{job['file_name']}» не напечатался. Листы вернулись в лимит.")
+        reason = f" {e}." if isinstance(e, printer.PrintError) else ""
+        await notify(
+            job["user_id"],
+            f"«{job['file_name']}» не напечатался.{reason} Листы вернулись в лимит, файл остался в приложении.",
+        )
         return
     finally:
         out.unlink(missing_ok=True)
@@ -210,13 +202,27 @@ def _expand(part: str) -> list[int]:
 heartbeat = {"at": 0.0}  # когда очередь последний раз проверяла задания (для статуса «онлайн»)
 
 
+def beat() -> None:
+    heartbeat["at"] = time.time()
+
+
 async def print_loop() -> None:
     """Берёт задания по одному и печатает. Задания, зависшие при прошлом запуске, возвращает в очередь."""
     with db.tx() as con:
+        stuck = [r["id"] for r in con.execute("SELECT id FROM jobs WHERE status='printing'")]
+        for job_id in stuck:  # старая копия в очереди Windows напечаталась бы вторым экземпляром
+            try:
+                printer.remove_from_spool(f"job_{job_id}.pdf")
+            except OSError as e:
+                log.warning("Не удалось проверить очередь Windows: %s", e)
         con.execute("UPDATE jobs SET status='queued' WHERE status='printing'")
     while True:
-        heartbeat["at"] = time.time()
+        beat()
         try:
+            # Принтер выключен — задания ждут в нашей очереди, студент может их отменить.
+            if not (await asyncio.to_thread(printer.state)).ready:
+                await asyncio.sleep(2)
+                continue
             job = await asyncio.to_thread(_take_next)
             if job:
                 await _run_one(job)
