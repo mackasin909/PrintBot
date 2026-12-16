@@ -2,14 +2,10 @@
 
 // Клиент API бэкенда. Каждый запрос подписан Telegram: Authorization: tma <initData>.
 //
-// Адрес API:
-//   1. NEXT_PUBLIC_API_URL — если задан при сборке (постоянный адрес);
-//   2. иначе ?api=... в ссылке, с которой бот открыл мини-апп (адрес Cloudflare Tunnel),
-//      запоминается на время сессии, чтобы работали переходы между экранами.
-
-const STORAGE_KEY = "printbot_api";
-// Из ссылки принимаем только адреса бесплатного туннеля Cloudflare.
-const ALLOWED_FROM_LINK = /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/;
+// Адрес API постоянный: сервер на VPS. Для разработки его можно заменить переменной
+// NEXT_PUBLIC_API_URL. Адрес из ссылки (?api=...) не читаем: в старых кнопках бота
+// остались адреса выключенных туннелей.
+const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "https://teginprint.duckdns.org").replace(/\/$/, "");
 
 export class ApiError extends Error {
   constructor(status, code, message) {
@@ -17,17 +13,6 @@ export class ApiError extends Error {
     this.status = status;
     this.code = code;
   }
-}
-
-export function apiBase() {
-  if (process.env.NEXT_PUBLIC_API_URL) return process.env.NEXT_PUBLIC_API_URL.replace(/\/$/, "");
-  if (typeof window === "undefined") return "";
-  const fromLink = new URLSearchParams(window.location.search).get("api");
-  if (fromLink && ALLOWED_FROM_LINK.test(fromLink)) {
-    sessionStorage.setItem(STORAGE_KEY, fromLink);
-    return fromLink;
-  }
-  return sessionStorage.getItem(STORAGE_KEY) || "";
 }
 
 function initData() {
@@ -48,12 +33,10 @@ async function parse(res) {
 }
 
 export async function api(path, { method = "GET", body } = {}) {
-  const base = apiBase();
   if (!initData()) throw new ApiError(401, "no_telegram", "Откройте приложение через бота в Telegram.");
-  if (!base) throw new ApiError(0, "no_api", "Не удалось найти сервер печати. Откройте приложение кнопкой в боте.");
   let res;
   try {
-    res = await fetch(`${base}/api${path}`, {
+    res = await fetch(`${API_BASE}/api${path}`, {
       method,
       headers: {
         Authorization: `tma ${initData()}`,
@@ -70,11 +53,9 @@ export async function api(path, { method = "GET", body } = {}) {
 // Загрузка файла с прогрессом (fetch не умеет сообщать прогресс отправки).
 export function uploadFile(file, onProgress) {
   return new Promise((resolve, reject) => {
-    const base = apiBase();
     if (!initData()) return reject(new ApiError(401, "no_telegram", "Откройте приложение через бота в Telegram."));
-    if (!base) return reject(new ApiError(0, "no_api", "Не удалось найти сервер печати."));
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", `${base}/api/files`);
+    xhr.open("POST", `${API_BASE}/api/files`);
     xhr.setRequestHeader("Authorization", `tma ${initData()}`);
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.(e.loaded / e.total);
     xhr.onload = () => {
@@ -96,12 +77,10 @@ export function uploadFile(file, onProgress) {
 
 // Отправка формы с файлом (админка: макеты рекламы).
 export async function apiForm(path, form, { method = "POST" } = {}) {
-  const base = apiBase();
   if (!initData()) throw new ApiError(401, "no_telegram", "Откройте приложение через бота в Telegram.");
-  if (!base) throw new ApiError(0, "no_api", "Не удалось найти сервер печати.");
   let res;
   try {
-    res = await fetch(`${base}/api${path}`, { method, headers: { Authorization: `tma ${initData()}` }, body: form });
+    res = await fetch(`${API_BASE}/api${path}`, { method, headers: { Authorization: `tma ${initData()}` }, body: form });
   } catch {
     throw new ApiError(0, "offline", "Сервер печати недоступен. Попробуйте позже.");
   }
@@ -110,8 +89,7 @@ export async function apiForm(path, form, { method = "POST" } = {}) {
 
 // Картинка с авторизацией (превью макета) -> object URL.
 export async function apiBlobUrl(path) {
-  const base = apiBase();
-  const res = await fetch(`${base}/api${path}`, { headers: { Authorization: `tma ${initData()}` } });
+  const res = await fetch(`${API_BASE}/api${path}`, { headers: { Authorization: `tma ${initData()}` } });
   if (!res.ok) throw new ApiError(res.status, "error", "Нет превью");
   return URL.createObjectURL(await res.blob());
 }
