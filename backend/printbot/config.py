@@ -1,7 +1,10 @@
 """Все настройки берутся из backend/.env (образец: .env.example)."""
 
+import hashlib
+import hmac
 import os
 import shutil
+import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -63,7 +66,14 @@ POINT_LOCATION = os.getenv("POINT_LOCATION", "")
 POINT_HOURS = os.getenv("POINT_HOURS", "")
 PRINTER_NAME = os.getenv("PRINTER_NAME", "")          # пусто = принтер Windows по умолчанию
 # PRINT_DRY_RUN=1 — ничего не печатать, только отмечать задания выполненными (для проверки).
-PRINT_DRY_RUN = _flag("PRINT_DRY_RUN", False)
+# Принтер подключён к другому компьютеру, там запущен agent.py. На сервере с Linux включено само.
+REMOTE_PRINTER = _flag("REMOTE_PRINTER", sys.platform != "win32")
+# С agent.py пробный режим включается у него (--dry-run), иначе сервер писал бы «Готово», ничего не печатая.
+PRINT_DRY_RUN = _flag("PRINT_DRY_RUN", False) and not REMOTE_PRINTER
+# Общий ключ сервера и agent.py. Отдельно задавать не нужно: получается из BOT_TOKEN, он есть в обоих .env.
+AGENT_KEY = os.getenv("PRINTER_AGENT_KEY", "").strip() or (
+    hmac.new(BOT_TOKEN.encode(), b"printbot-agent", hashlib.sha256).hexdigest() if BOT_TOKEN else ""
+)
 
 
 def webapp_url() -> str:
