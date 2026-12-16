@@ -68,7 +68,9 @@ async def lifespan(_app):
 
     if not config.find_soffice():
         log.warning("LibreOffice не найден — принимаем только PDF и картинки")
-    if config.PRINT_DRY_RUN:
+    if config.REMOTE_PRINTER:
+        log.info("Принтер на другом компьютере: печатает agent.py")
+    elif config.PRINT_DRY_RUN:
         log.warning("PRINT_DRY_RUN=1 — задания отмечаются напечатанными, но на принтер не уходят")
     elif not config.find_sumatra():
         log.warning("SumatraPDF не найден — печать будет падать с ошибкой")

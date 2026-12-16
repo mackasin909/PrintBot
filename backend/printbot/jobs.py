@@ -6,10 +6,13 @@ import time
 from pathlib import Path
 from typing import Awaitable, Callable
 
-from . import ads, config, db, printer
+from . import ads, config, db, printer, remote
 from .convert import ConvertError, extract_pages, pages_to_text, parse_pages
 
 log = logging.getLogger("printbot.jobs")
+
+# Чем печатаем: принтер этого компьютера или agent.py на компьютере с принтером.
+device = remote if config.REMOTE_PRINTER else printer
 
 # Куда слать уведомления в Telegram: notify(user_id, text). Подставляет main.py, когда запущен бот.
 Notify = Callable[[int, str], Awaitable[None]]
@@ -47,7 +50,7 @@ def create_job(uid: int, file_id: int, pages: list[int], copies: int, mode: str 
         raise JobError("paid_disabled", "Платная печать пока недоступна.")
     if not 1 <= copies <= config.MAX_COPIES:
         raise JobError("bad_copies", f"Можно от 1 до {config.MAX_COPIES} копий.")
-    ready = printer.state()
+    ready = device.state()
     if not ready.ready:
         raise JobError("printer", f"{ready.text}. Листы не списаны, попробуйте позже.", 503)
 
@@ -153,14 +156,19 @@ async def _run_one(job) -> None:
         # Реклама на оборот — только в бесплатном режиме и когда она включена в админке.
         used = ads.plan(con, job["sheets"]) if job["mode"] == "free" and db.ads_enabled(con) else None
     src = Path(f["path"]) if f and f["path"] else None
-    out = config.UPLOADS / f"job_{job['id']}.pdf"
+    out = config.UPLOADS / _print_name(job)
     try:
         if not src or not src.exists():
             raise RuntimeError("Файл пропал с диска")
         pages = [int(x) for part in job["pages"].split(",") for x in _expand(part)]
         backs = ads.backs_for(used, job["sheets"]) if used is not None else None
         await asyncio.to_thread(extract_pages, src, pages, job["copies"], out, backs)
-        await asyncio.to_thread(printer.print_pdf, out, job["sheets"], backs is not None, beat)
+        await asyncio.to_thread(device.print_pdf, out, job["sheets"], backs is not None, beat)
+    except remote.NotStarted as e:
+        log.info("Задание %s вернулось в очередь: %s", job["id"], e)
+        with db.tx() as con:
+            con.execute("UPDATE jobs SET status='queued' WHERE id=?", (job["id"],))
+        return
     except Exception as e:
         log.warning("Задание %s не напечатано: %s", job["id"], e)
         with db.tx() as con:
@@ -192,6 +200,11 @@ async def _run_one(job) -> None:
         )
 
 
+def _print_name(job) -> str:
+    """Имя файла для печати. По нему же agent.py узнаёт повтор, поэтому номера мало: в новой базе они начнутся с 1."""
+    return f"job_{job['id']}-{job['created_at']}.pdf"
+
+
 def _expand(part: str) -> list[int]:
     if "-" in part:
         a, b = part.split("-")
@@ -209,10 +222,10 @@ def beat() -> None:
 async def print_loop() -> None:
     """Берёт задания по одному и печатает. Задания, зависшие при прошлом запуске, возвращает в очередь."""
     with db.tx() as con:
-        stuck = [r["id"] for r in con.execute("SELECT id FROM jobs WHERE status='printing'")]
-        for job_id in stuck:  # старая копия в очереди Windows напечаталась бы вторым экземпляром
+        stuck = con.execute("SELECT id, created_at FROM jobs WHERE status='printing'").fetchall()
+        for job in stuck:  # старая копия в очереди Windows напечаталась бы вторым экземпляром
             try:
-                printer.remove_from_spool(f"job_{job_id}.pdf")
+                device.remove_from_spool(_print_name(job))
             except OSError as e:
                 log.warning("Не удалось проверить очередь Windows: %s", e)
         con.execute("UPDATE jobs SET status='queued' WHERE status='printing'")
@@ -220,7 +233,7 @@ async def print_loop() -> None:
         beat()
         try:
             # Принтер выключен — задания ждут в нашей очереди, студент может их отменить.
-            if not (await asyncio.to_thread(printer.state)).ready:
+            if not (await asyncio.to_thread(device.state)).ready:
                 await asyncio.sleep(2)
                 continue
             job = await asyncio.to_thread(_take_next)

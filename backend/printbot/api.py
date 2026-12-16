@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
-from . import ads, auth, config, db, printer
+from . import ads, auth, config, db, printer, remote
 from . import jobs
 from .convert import ConvertError, check_extension, process_upload
 from .jobs import JobError, cancel_job, create_job
@@ -380,7 +380,7 @@ def printer_state() -> printer.State:
     """Состояние принтера прямо сейчас. Ещё проверяем, что жива сама очередь печати."""
     if time.time() - jobs.heartbeat["at"] > 60:
         return printer.State(False, "worker", "Программа печати не отвечает")
-    return printer.state()
+    return jobs.device.state()
 
 
 @api.get("/point")
@@ -461,7 +461,7 @@ def admin_overview(period: str = "today", _=Depends(admin_user)):
             "paused": paused,
             "queue": queue,
             "dryRun": config.PRINT_DRY_RUN,
-            "printerName": config.PRINTER_NAME or printer.printer_name() or "не выбран",
+            "printerName": jobs.device.printer_name() or "не выбран",
         },
         "errors": [
             {
@@ -740,6 +740,46 @@ def admin_ad_preview(ad_id: int, _=Depends(admin_user)):
     if not ad["preview"] or not Path(ad["preview"]).exists():
         fail(404, "no_preview", "Превью нет")
     return FileResponse(ad["preview"], media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
+# ------------------ компьютер с принтером (agent.py) ------------------
+def agent(authorization: str | None = Header(None)):
+    if not config.REMOTE_PRINTER:
+        fail(404, "no_agent", "Принтер подключён прямо к серверу")
+    if not remote.check_key(authorization):
+        fail(401, "auth", "Ключ не подходит")
+
+
+class AgentPoll(BaseModel):
+    ready: bool
+    code: str = Field(max_length=20)
+    text: str = Field(max_length=200)
+    printer: str = Field("", max_length=200)
+    active: str | None = Field(None, max_length=60)
+
+
+class AgentResult(BaseModel):
+    key: str = Field(max_length=60)
+    ok: bool
+    error: str = Field("", max_length=300)
+
+
+@api.post("/agent/poll")
+def agent_poll(body: AgentPoll, _=Depends(agent)):
+    return {"job": remote.poll(printer.State(body.ready, body.code, body.text), body.printer, body.active)}
+
+
+@api.get("/agent/file/{key}")
+def agent_file(key: str, _=Depends(agent)):
+    path = remote.take_file(key)
+    if not path:
+        fail(410, "gone", "Задание уже не ждёт печати")
+    return FileResponse(path, media_type="application/pdf", headers={"Cache-Control": "no-store"})
+
+
+@api.post("/agent/result")
+def agent_result(body: AgentResult, _=Depends(agent)):
+    return {"accepted": remote.finish(body.key, body.ok, body.error)}
 
 
 app.include_router(api)
