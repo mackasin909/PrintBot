@@ -11,7 +11,7 @@ import styles from "./Help.module.scss";
 
 const problems = ["Принтер не печатает", "Замялась бумага", "Листы списались, а печати нет", "Вопрос по оплате"];
 
-const SUPPORT_URL = "https://t.me/printbot_support";
+const SUPPORT_URL = "https://t.me/teginsupport";
 
 export default function Help() {
   const [open, setOpen] = useState(0);
